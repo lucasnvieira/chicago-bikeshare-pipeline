@@ -1,0 +1,21 @@
+# Números do relatório (gerado por analysis/build_figures.py)
+
+- Linhas na camada bronze: 6,294,451
+- Duplicatas exatas entre arquivos mensais: 35
+- Viagens na janela (prata): 6,294,288; válidas: 6,130,112 (97.4%)
+  - ok: 6,130,112
+  - too_short: 159,006
+  - too_long: 5,128
+  - negative_duration: 29
+  - test_station: 13
+- Estações: 2,030; com mais de um nome: 55
+- Viagens de bicicleta elétrica: 71.4%; sem estação em uma das pontas: 32.5%
+- Viagens de membros: 64.7%
+- Estações movimentadas (>= 10 saídas/dia): 424
+- Delas, caem 5 ou mais bicicletas abaixo do estoque da manhã num dia médio: 127 (30%)
+- Dessas 127, com saldo diário entre -2 e +2: 110
+- Loop (5 estações), dias úteis: pico de entrada +39.6/h, pico de saída -29.3/h
+- Maiores quedas no meio do dia:
+  - Indiana Ave & Roosevelt Rd: saldo diário -2.68, ponto mais baixo -14.35
+  - Clark St & Elm St: saldo diário -2.54, ponto mais baixo -14.18
+  - New St & Illinois St: saldo diário -1.22, ponto mais baixo -11.15

@@ -1,0 +1,18 @@
+# Data is downloaded at run time and never committed (Divvy license: no redistribution as a dataset)
+data/
+*.csv
+*.json
+!.github/**/*.json
+*.duckdb
+*.duckdb.wal
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+
+# Python
+__pycache__/
+.venv/
+*.pyc

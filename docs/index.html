@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rebalanceamento de bicicletas em Chicago</title>
+<meta name="description" content="Pipeline de dados com 6,29 milhões de viagens: onde e quando as estações de bicicleta de Chicago esvaziam.">
+<style>
+  :root { --ink:#202124; --muted:#5f6368; --line:#e8eaed; --accent:#c2410c; --bg:#ffffff; --card:#f8f9fa; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#e8eaed; --muted:#9aa0a6; --line:#3c4043; --bg:#111315; --card:#1b1d20; } img { background:#fff; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.65 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:48px 16px 64px; }
+  h1 { font-size:2rem; line-height:1.2; margin:0 0 8px; }
+  h2 { font-size:1.25rem; margin:40px 0 8px; }
+  .lead { color:var(--muted); margin:0 0 24px; }
+  .q { border-left:3px solid var(--accent); padding:4px 0 4px 16px; margin:24px 0; font-size:1.1rem; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin:24px 0; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .kpi b { display:block; font-size:1.6rem; color:var(--accent); }
+  .kpi span { color:var(--muted); font-size:.9rem; }
+  figure { margin:24px 0; } figure img { width:100%; height:auto; border-radius:6px; border:1px solid var(--line); }
+  figcaption { color:var(--muted); font-size:.9rem; margin-top:6px; }
+  code { background:var(--card); padding:1px 5px; border-radius:4px; font-size:.9em; }
+  .flow { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow-x:auto; font-size:.95rem; }
+  a { color:var(--accent); }
+  footer { margin-top:48px; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding-top:16px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rebalanceamento de bicicletas em Chicago</h1>
+  <p class="lead">Lucas Vieira · dezembro de 2026 · <a href="https://github.com/lucasnvieira/chicago-bikeshare-pipeline">código no GitHub</a></p>
+
+  <p class="q">Sem caminhões de reposição, quantas bicicletas cada estação precisa ter de manhã para não esvaziar durante o dia, e onde isso pesa mais?</p>
+
+  <p>Montei um pipeline com 12 meses de viagens públicas do sistema de bicicletas compartilhadas de Chicago, de novembro de 2025 a outubro de 2026. São 6,29 milhões de linhas, das quais 6,13 milhões são viagens válidas.</p>
+
+  <div class="kpis">
+    <div class="kpi"><b>30%</b><span>das 424 estações movimentadas perdem 5 ou mais bicicletas em algum momento de um dia médio</span></div>
+    <div class="kpi"><b>110</b><span>delas parecem equilibradas quando se olha só o saldo do fim do dia</span></div>
+    <div class="kpi"><b>26</b><span>testes de qualidade rodando a cada alteração</span></div>
+  </div>
+
+  <h2>O saldo do fim do dia engana</h2>
+  <p>A forma mais simples de medir desequilíbrio é comparar chegadas e saídas no dia. O problema é que uma estação pode perder 14 bicicletas até o meio da tarde e recuperar quase tudo à noite. Para o usuário que chegou às 15h, ela estava vazia. Por isso somei o fluxo hora a hora e guardei o ponto mais baixo de cada dia.</p>
+  <figure>
+    <img src="img/deficit_escondido.png" alt="Gráfico de pontos com 15 estações: o saldo do fim do dia fica perto de zero, mas o ponto mais baixo do dia chega a menos 14 bicicletas">
+    <figcaption>Estações com 10 ou mais saídas por dia, ordenadas pelo ponto mais baixo médio. Indiana Ave &amp; Roosevelt Rd termina o dia com 2,68 bicicletas a menos, mas chega a 14,35 abaixo do estoque da manhã.</figcaption>
+  </figure>
+
+  <h2>O Loop funciona como um pêndulo</h2>
+  <p>Na área de escritórios, o padrão de dias úteis é claro: as bicicletas chegam entre 6h e 9h e saem entre 14h e 18h. Isso define a janela de trabalho da reposição: retirar o excesso no fim da manhã e devolver antes do pico da tarde.</p>
+  <figure>
+    <img src="img/pendulo_loop.png" alt="Barras por hora: saldo positivo de até 39,6 bicicletas às 7h e negativo de até 29,3 às 16h">
+    <figcaption>Soma de cinco estações do Loop (Franklin &amp; Monroe, Wells &amp; Madison, LaSalle &amp; Jackson, Franklin &amp; Jackson, Dearborn &amp; Madison), média de dias úteis.</figcaption>
+  </figure>
+
+  <h2>Contexto da demanda</h2>
+  <figure>
+    <img src="img/viagens_mes.png" alt="Linhas mensais de viagens de membros e avulsos, baixas no inverno e altas no verão">
+    <figcaption>71,4% das viagens válidas foram de bicicleta elétrica e 64,7% de membros. 32,5% não têm estação em uma das pontas, porque a bicicleta elétrica pode ser presa em suportes públicos.</figcaption>
+  </figure>
+
+  <h2>Como foi feito</h2>
+  <div class="flow">arquivos mensais públicos → Python (ingestão para Parquet) → DuckDB → dbt: staging, silver, gold → 26 testes → figuras</div>
+  <p>Alguns problemas que o pipeline trata: 35 viagens duplicadas entre os arquivos de abril e maio, um arquivo de janeiro de 2026 publicado com o nome de janeiro de 2025, a troca do formato do <code>ride_id</code> em outubro de 2026, aspas dentro de nomes de estação e 164 mil viagens curtas, longas ou de teste, marcadas em vez de apagadas. O GitHub Actions roda o pipeline completo com um mês a cada alteração.</p>
+  <p>Este projeto poderia ser reproduzido em qualquer ferramenta de BI, como Power BI ou Looker: a camada gold já entrega as tabelas prontas para o dashboard.</p>
+
+  <h2>Limitações</h2>
+  <p>Ainda não cruzei o resultado com a capacidade de cada estação, que permitiria saber quais realmente esvaziam. E a reposição feita hoje pela operação não aparece nos dados, então o resultado mostra a necessidade de reposição, não o estoque real.</p>
+
+  <footer>
+    Dados: <a href="https://divvybikes.com/system-data">Divvy System Data</a>, sob a <a href="https://divvybikes.com/data-license-agreement">Divvy Data License Agreement</a>. Os dados brutos não são redistribuídos. Sem vínculo com a Divvy, a Lyft ou a cidade de Chicago.<br>
+    Usei o Claude Code como ferramenta para escrever o código e revisar o texto. Eu defini o tema e a pergunta, orientei o trabalho e revisei os resultados.
+  </footer>
+</main>
+</body>
+</html>

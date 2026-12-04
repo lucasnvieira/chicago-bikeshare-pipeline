@@ -1,0 +1,22 @@
+version: 2
+
+models:
+  - name: station_daily_balance
+    description: Station x day balance, including the lowest point of the running balance.
+    data_tests:
+      - unique_combination:
+          arguments: {columns: ['station_id', 'flow_date']}
+    columns:
+      - name: lowest_running_net
+        description: Most negative running balance of the day (0 if the station never went below its starting stock).
+  - name: rebalancing_priority
+    description: One row per station, ranked by the size of its average daily imbalance.
+    columns:
+      - name: station_id
+        data_tests: [unique, not_null]
+      - name: station_role
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['drains', 'fills', 'balanced']}
+  - name: daily_ridership
+    description: Daily valid trips by rider type and bike type.

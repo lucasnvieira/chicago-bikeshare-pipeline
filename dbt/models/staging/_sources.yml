@@ -1,0 +1,9 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: Raw monthly trip files landed by pipeline/ingest.py, one Parquet file per month, all columns as text.
+    tables:
+      - name: trips
+        meta:
+          external_location: "read_parquet('{{ env_var('BRONZE_PATH', '../data/bronze/trips') }}/*/*.parquet', hive_partitioning = false)"

@@ -1,0 +1,33 @@
+version: 2
+
+models:
+  - name: trips
+    description: One row per trip in the analysis window, typed, deduplicated and flagged.
+    columns:
+      - name: ride_id
+        data_tests: [unique, not_null]
+      - name: rider_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['member', 'casual']}
+      - name: rideable_type
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['classic_bike', 'electric_bike']}
+      - name: quality_flag
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: ['ok', 'too_short', 'too_long', 'negative_duration', 'test_station']}
+      - name: started_at
+        data_tests: [not_null]
+      - name: ended_at
+        data_tests: [not_null]
+
+  - name: stations
+    description: One row per station id with its most used name and median coordinates.
+    columns:
+      - name: station_id
+        data_tests: [unique, not_null]
+      - name: station_name
+        data_tests: [not_null]

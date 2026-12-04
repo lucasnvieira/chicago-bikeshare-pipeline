@@ -1,0 +1,25 @@
+name: pipeline
+
+# Runs the whole pipeline on one small month (January 2026) to prove it builds and that
+# every data quality test passes. The full twelve-month run is done locally with run_pipeline.sh.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Ingest one month (bronze)
+        run: python pipeline/ingest.py --start 2026-01 --end 2026-01
+      - name: dbt build (silver, gold and tests)
+        working-directory: dbt
+        run: dbt build --profiles-dir . --vars '{window_start: "2026-01-01", window_end: "2026-02-01"}'
