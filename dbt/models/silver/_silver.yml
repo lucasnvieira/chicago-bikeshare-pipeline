@@ -31,3 +31,11 @@ models:
         data_tests: [unique, not_null]
       - name: station_name
         data_tests: [not_null]
+
+  - name: station_capacity
+    description: Dock capacity per station from the GBFS snapshot.
+    columns:
+      - name: station_id
+        data_tests: [unique, not_null]
+      - name: capacity
+        data_tests: [not_null]

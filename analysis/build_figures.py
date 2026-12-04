@@ -161,6 +161,24 @@ def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
         f"""SELECT station_name, avg_daily_net, avg_lowest_running_net FROM gold.rebalancing_priority
         WHERE avg_daily_departures >= {BUSY_DEPARTURES} ORDER BY avg_lowest_running_net LIMIT 3"""
     ).fetchall()
+    with_cap, swing_days, all_days, swing_st, st10 = one(
+        f"""SELECT
+              count(DISTINCT r.station_id) FILTER (WHERE r.capacity IS NOT NULL),
+              count(*) FILTER (WHERE b.daily_swing >= r.capacity),
+              count(*) FILTER (WHERE r.capacity IS NOT NULL),
+              count(DISTINCT r.station_id) FILTER (WHERE b.daily_swing >= r.capacity),
+              (SELECT count(*) FROM gold.rebalancing_priority
+               WHERE avg_daily_departures >= {BUSY_DEPARTURES} AND share_days_swing_over_capacity >= 0.10)
+           FROM gold.station_daily_balance AS b
+           JOIN gold.rebalancing_priority AS r USING (station_id)
+           WHERE r.avg_daily_departures >= {BUSY_DEPARTURES}"""
+    )
+    snapshot, = one("SELECT max(capacity_snapshot_utc) FROM silver.station_capacity")
+    swing_top = con.execute(
+        f"""SELECT station_name, capacity, avg_daily_swing, share_days_swing_over_capacity
+        FROM gold.rebalancing_priority WHERE avg_daily_departures >= {BUSY_DEPARTURES}
+        ORDER BY share_days_swing_over_capacity DESC LIMIT 5"""
+    ).fetchall()
     lines = [
         "# Números do relatório (gerado por analysis/build_figures.py)", "",
         f"- Linhas na camada bronze: {bronze_rows:,}",
@@ -174,6 +192,11 @@ def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
         f"- Delas, caem 5 ou mais bicicletas abaixo do estoque da manhã num dia médio: {dip5} ({dip5/busy:.0%})",
         f"- Dessas {dip5}, com saldo diário entre -2 e +2: {dip5_balanced}",
         f"- Loop (5 estações), dias úteis: pico de entrada {peak_in:+.1f}/h, pico de saída {peak_out:+.1f}/h",
+        f"- Capacidade (GBFS, retrato de {snapshot:%Y-%m-%d}): {with_cap} das {busy} estações movimentadas",
+        f"- Dias-estação em que a variação do dia passou da capacidade: {swing_days:,} de {all_days:,} ({swing_days/all_days:.1%})",
+        f"- Estações com pelo menos um desses dias: {swing_st}; com 10% ou mais dos dias: {st10}",
+        "- Estações com mais dias acima da capacidade:",
+        *[f"  - {n}: {c} vagas, variação média {sw:.1f}, {p:.1%} dos dias" for n, c, sw, p in swing_top],
         "- Maiores quedas no meio do dia:",
         *[f"  - {name}: saldo diário {net:+.2f}, ponto mais baixo {low:+.2f}" for name, net, low in top],
     ]

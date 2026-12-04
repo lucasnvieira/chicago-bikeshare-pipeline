@@ -7,3 +7,7 @@ sources:
       - name: trips
         meta:
           external_location: "read_parquet('{{ env_var('BRONZE_PATH', '../data/bronze/trips') }}/*/*.parquet', hive_partitioning = false)"
+      - name: station_information
+        description: Snapshot of the public GBFS station feed (dock capacity), landed by pipeline/ingest.py.
+        meta:
+          external_location: "read_parquet('{{ env_var('BRONZE_STATIONS_PATH', '../data/bronze/stations') }}/station_information.parquet')"

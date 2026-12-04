@@ -53,6 +53,9 @@ SELECT
     sum(arrivals)                               AS arrivals,
     sum(net_flow)                               AS net_flow,
     least(min(running_net), 0)                  AS lowest_running_net,
-    greatest(max(running_net), 0)               AS highest_running_net
+    greatest(max(running_net), 0)               AS highest_running_net,
+    -- Gap between the highest and lowest point of the day. If it is larger than the number of docks,
+    -- no starting stock avoids an empty or a full station that day: someone has to move bikes.
+    greatest(max(running_net), 0) - least(min(running_net), 0) AS daily_swing
 FROM running
 GROUP BY ALL

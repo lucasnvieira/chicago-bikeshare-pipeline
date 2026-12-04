@@ -10,6 +10,7 @@ Pipeline de dados com 12 meses de viagens públicas do sistema de bicicletas com
 
 - **O saldo do fim do dia engana.** Das 424 estações movimentadas (10 ou mais saídas por dia), 127 (30%) ficam com 5 ou mais bicicletas a menos do que tinham de manhã em algum momento de um dia médio. Em 110 delas o saldo diário fica entre -2 e +2, ou seja, um relatório de saldo diário as marcaria como equilibradas.
 - **O pior caso é Indiana Ave & Roosevelt Rd:** termina o dia com 2,68 bicicletas a menos, mas no ponto mais baixo chega a 14,35 abaixo do estoque da manhã.
+- **O tamanho da estação importa mais do que o tamanho da queda.** Cruzando com a capacidade de cada estação (feed GBFS), em 2.949 de 153.300 dias-estação (1,9%) a diferença entre o ponto mais alto e o mais baixo do dia passou do número de vagas. Nesses dias nenhum estoque inicial evita uma estação vazia ou cheia. Isso se concentra em 16 estações, que passam do limite em 10% ou mais dos dias. A pior é Ogden Ave & Chicago Ave, com 7 vagas, em 67,1% dos dias. Para essas, ampliar a estação pode custar menos do que repor com caminhão todo dia.
 - **O Loop funciona como um pêndulo.** Em dias úteis, cinco estações da área de escritórios recebem até 39,6 bicicletas por hora às 7h e perdem até 29,3 por hora às 16h. A reposição tem hora certa: retirar bicicletas no fim da manhã e devolver antes das 15h.
 - **Contexto:** 71,4% das viagens válidas foram de bicicleta elétrica, 32,5% não têm estação em uma das pontas (bicicleta presa em suporte público) e 64,7% foram de membros.
 
@@ -18,7 +19,7 @@ Todos os números saem de [`docs/numbers.md`](docs/numbers.md), gerado pelo pró
 ## Arquitetura
 
 ```
-arquivos mensais (S3 público) → ingest.py → bronze (Parquet, texto como publicado)
+arquivos mensais (S3 público) + feed GBFS de estações → ingest.py → bronze (Parquet, texto como publicado)
     → dbt: staging (tipos) → silver (viagens deduplicadas e marcadas, estações)
     → gold (fluxo por estação e hora, saldo diário, ranking de rebalanceamento)
     → testes de qualidade → figuras e exportação para o dashboard
@@ -31,7 +32,8 @@ arquivos mensais (S3 público) → ingest.py → bronze (Parquet, texto como pub
 | silver | `trips` | Uma linha por viagem, deduplicada, dentro da janela, com `quality_flag` em vez de exclusão silenciosa |
 | silver | `stations` | Uma linha por estação: nome mais usado e coordenadas medianas |
 | gold | `station_hourly_flow` | Saídas e chegadas por estação, dia e hora |
-| gold | `station_daily_balance` | Saldo do dia e o ponto mais baixo do saldo acumulado |
+| silver | `station_capacity` | Vagas por estação, do feed GBFS |
+| gold | `station_daily_balance` | Saldo do dia, pontos mais baixo e mais alto do saldo acumulado e a variação entre eles |
 | gold | `rebalancing_priority` | Uma linha por estação, com papel (esvazia, enche, equilibrada) e ranking |
 | gold | `hourly_profile`, `daily_ridership` | Perfis por hora e série diária para o dashboard |
 
@@ -47,7 +49,7 @@ arquivos mensais (S3 público) → ingest.py → bronze (Parquet, texto como pub
 
 ## Testes de qualidade
 
-São 26 testes no `dbt build`: unicidade e não nulos nas chaves, valores aceitos para tipos de bicicleta, usuário e marcação de qualidade, e três testes próprios:
+São 30 testes no `dbt build`: unicidade e não nulos nas chaves, valores aceitos para tipos de bicicleta, usuário e marcação de qualidade, e três testes próprios:
 
 - reconciliação entre bronze e silver (nenhuma viagem perdida);
 - duração válida para toda viagem marcada como `ok`;
@@ -71,7 +73,7 @@ Em 2026 fiz projetos com estes mesmos dados na nuvem, como parte de cursos da Ud
 
 ## Limitações e próximos passos
 
-- Não tenho a capacidade de cada estação nesta versão. Com o feed GBFS dá para comparar o ponto mais baixo com o número de vagas e saber quais estações esvaziam de fato.
+- A capacidade vem de um retrato atual do feed GBFS (dezembro de 2026). Se alguma estação mudou de tamanho durante o ano, o resultado dela muda.
 - O saldo considera só viagens de clientes. A reposição que a operação já faz não aparece nos dados, então o resultado mostra a demanda de reposição, não o estoque real.
 - Um modelo de previsão por estação e hora permitiria planejar a rota do dia seguinte.
 
@@ -91,8 +93,9 @@ A data pipeline over 12 months of public trips from Chicago's bike-share system 
 
 - **The end-of-day balance is misleading.** Of the 424 busy stations (10 or more departures a day), 127 (30%) fall 5 or more bikes below their morning stock at some point of an average day. For 110 of them, the daily net stays between -2 and +2, so a daily balance report would call them balanced.
 - **The worst case is Indiana Ave & Roosevelt Rd:** it ends the day 2.68 bikes short, but its lowest point is 14.35 below the morning stock.
+- **Station size matters more than the size of the dip.** Joined with dock capacity (GBFS feed), on 2,949 of 153,300 station-days (1.9%) the gap between the day's highest and lowest point was larger than the number of docks, so no starting stock could avoid an empty or full station. This concentrates in 16 stations that go over the limit on 10% or more of days. The worst is Ogden Ave & Chicago Ave, with 7 docks, on 67.1% of days.
 - **The Loop works like a pendulum.** On weekdays, five office-area stations gain up to 39.6 bikes per hour at 7 a.m. and lose up to 29.3 per hour at 4 p.m.
 
-**Stack:** Python, DuckDB, dbt (26 data tests), Parquet, GitHub Actions, matplotlib. **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
+**Stack:** Python, DuckDB, dbt (30 data tests), Parquet, GitHub Actions, matplotlib. **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
 
 **AI use:** I used Claude Code (Anthropic) as a tool in this project, to write the code and review the text. I set the topic and the question, guided the work and reviewed the results.

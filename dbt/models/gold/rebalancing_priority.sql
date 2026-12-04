@@ -2,7 +2,12 @@
 -- The ranking is the input for a rebalancing route: where to drop bikes in the morning
 -- and where to collect them.
 WITH daily AS (
-    SELECT * FROM {{ ref('station_daily_balance') }}
+    SELECT
+        b.*,
+        c.capacity
+    FROM {{ ref('station_daily_balance') }} AS b
+    LEFT JOIN {{ ref('station_capacity') }} AS c
+        USING (station_id)
 ),
 
 summary AS (
@@ -17,7 +22,10 @@ summary AS (
         round(avg(lowest_running_net), 2)                           AS avg_lowest_running_net,
         round(avg(CASE WHEN net_flow <= -5 THEN 1 ELSE 0 END), 3)   AS share_days_losing_5_plus,
         round(avg(CASE WHEN net_flow >= 5 THEN 1 ELSE 0 END), 3)    AS share_days_gaining_5_plus,
-        sum(net_flow)                                               AS total_net
+        sum(net_flow)                                               AS total_net,
+        any_value(capacity)                                         AS capacity,
+        round(avg(daily_swing), 2)                                  AS avg_daily_swing,
+        round(avg(CASE WHEN daily_swing >= capacity THEN 1 ELSE 0 END), 3) AS share_days_swing_over_capacity
     FROM daily
     GROUP BY station_id
 )

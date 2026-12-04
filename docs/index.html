@@ -39,7 +39,7 @@
   <div class="kpis">
     <div class="kpi"><b>30%</b><span>das 424 estações movimentadas perdem 5 ou mais bicicletas em algum momento de um dia médio</span></div>
     <div class="kpi"><b>110</b><span>delas parecem equilibradas quando se olha só o saldo do fim do dia</span></div>
-    <div class="kpi"><b>26</b><span>testes de qualidade rodando a cada alteração</span></div>
+    <div class="kpi"><b>16</b><span>estações pequenas demais para a própria demanda em 10% ou mais dos dias</span></div>
   </div>
 
   <h2>O saldo do fim do dia engana</h2>
@@ -48,6 +48,20 @@
     <img src="img/deficit_escondido.png" alt="Gráfico de pontos com 15 estações: o saldo do fim do dia fica perto de zero, mas o ponto mais baixo do dia chega a menos 14 bicicletas">
     <figcaption>Estações com 10 ou mais saídas por dia, ordenadas pelo ponto mais baixo médio. Indiana Ave &amp; Roosevelt Rd termina o dia com 2,68 bicicletas a menos, mas chega a 14,35 abaixo do estoque da manhã.</figcaption>
   </figure>
+
+  <h2>O tamanho da estação importa mais do que o tamanho da queda</h2>
+  <p>Cruzei cada estação com o número de vagas do feed oficial (GBFS). Quando a diferença entre o ponto mais alto e o mais baixo do dia passa do número de vagas, nenhum estoque inicial resolve: a estação vai ficar vazia ou cheia em algum momento. Isso aconteceu em 2.949 de 153.300 dias-estação (1,9%), mas não de forma espalhada. Dezesseis estações passam do limite em 10% ou mais dos dias, e as piores são pequenas.</p>
+  <table style="width:100%;border-collapse:collapse;font-size:.95rem">
+    <thead><tr style="text-align:left;border-bottom:1px solid var(--line)"><th>Estação</th><th>Vagas</th><th>Variação média no dia</th><th>Dias acima da capacidade</th></tr></thead>
+    <tbody>
+      <tr><td>Ogden Ave &amp; Chicago Ave</td><td>7</td><td>8,4</td><td>67,1%</td></tr>
+      <tr><td>Spaulding Ave &amp; Armitage Ave</td><td>7</td><td>6,0</td><td>42,5%</td></tr>
+      <tr><td>Throop St &amp; Taylor St</td><td>7</td><td>6,0</td><td>41,6%</td></tr>
+      <tr><td>Franklin St &amp; Adams St</td><td>15</td><td>11,5</td><td>31,8%</td></tr>
+      <tr><td>Paulina St &amp; Montrose Ave</td><td>7</td><td>5,0</td><td>26,0%</td></tr>
+    </tbody>
+  </table>
+  <p>Para essas estações, ampliar o número de vagas pode sair mais barato do que mandar um caminhão quase todo dia. Indiana Ave &amp; Roosevelt Rd, a de maior queda, tem 39 vagas e quase nunca passa do limite.</p>
 
   <h2>O Loop funciona como um pêndulo</h2>
   <p>Na área de escritórios, o padrão de dias úteis é claro: as bicicletas chegam entre 6h e 9h e saem entre 14h e 18h. Isso define a janela de trabalho da reposição: retirar o excesso no fim da manhã e devolver antes do pico da tarde.</p>
@@ -63,12 +77,12 @@
   </figure>
 
   <h2>Como foi feito</h2>
-  <div class="flow">arquivos mensais públicos → Python (ingestão para Parquet) → DuckDB → dbt: staging, silver, gold → 26 testes → figuras</div>
+  <div class="flow">arquivos mensais públicos + feed GBFS → Python (ingestão para Parquet) → DuckDB → dbt: staging, silver, gold → 30 testes → figuras</div>
   <p>Alguns problemas que o pipeline trata: 35 viagens duplicadas entre os arquivos de abril e maio, um arquivo de janeiro de 2026 publicado com o nome de janeiro de 2025, a troca do formato do <code>ride_id</code> em outubro de 2026, aspas dentro de nomes de estação e 164 mil viagens curtas, longas ou de teste, marcadas em vez de apagadas. O GitHub Actions roda o pipeline completo com um mês a cada alteração.</p>
   <p>Este projeto poderia ser reproduzido em qualquer ferramenta de BI, como Power BI ou Looker: a camada gold já entrega as tabelas prontas para o dashboard.</p>
 
   <h2>Limitações</h2>
-  <p>Ainda não cruzei o resultado com a capacidade de cada estação, que permitiria saber quais realmente esvaziam. E a reposição feita hoje pela operação não aparece nos dados, então o resultado mostra a necessidade de reposição, não o estoque real.</p>
+  <p>A capacidade vem de um retrato atual do feed (dezembro de 2026), então uma estação que mudou de tamanho durante o ano pode aparecer distorcida. E a reposição feita hoje pela operação não aparece nos dados, então o resultado mostra a necessidade de reposição, não o estoque real.</p>
 
   <footer>
     Dados: <a href="https://divvybikes.com/system-data">Divvy System Data</a>, sob a <a href="https://divvybikes.com/data-license-agreement">Divvy Data License Agreement</a>. Os dados brutos não são redistribuídos. Sem vínculo com a Divvy, a Lyft ou a cidade de Chicago.<br>

@@ -2,7 +2,9 @@
 
 Inputs:  public monthly zip files from https://divvy-tripdata.s3.amazonaws.com
 Outputs: data/bronze/trips/month=YYYYMM/trips.parquet (one file per month, columns as published)
+         data/bronze/stations/station_information.parquet (dock capacity from the public GBFS feed)
 Usage:   python pipeline/ingest.py --start 2025-11 --end 2026-10
+         python pipeline/ingest.py --start 2025-11 --end 2026-10 --gbfs-file saved_station_information.json
 
 The raw files are not redistributed in this repository. The Divvy data license
 allows analysis and published studies, but not hosting the data as a stand-alone dataset.
@@ -10,7 +12,7 @@ allows analysis and published studies, but not hosting the data as a stand-alone
 from __future__ import annotations
 
 import argparse
-import io
+import json
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,6 +24,8 @@ ROOT = Path(__file__).resolve().parents[1]
 BRONZE = ROOT / "data" / "bronze" / "trips"
 CACHE = ROOT / "data" / "cache"
 BASE_URL = "https://divvy-tripdata.s3.amazonaws.com/{month}-divvy-tripdata.zip"
+GBFS_URL = "https://gbfs.lyft.com/gbfs/2.3/chi/en/station_information.json"
+STATIONS = ROOT / "data" / "bronze" / "stations"
 
 # Columns of the current Divvy schema (since April 2020). Read as text on purpose:
 # typing and cleaning belong to the silver layer, so bronze keeps what was published.
@@ -98,10 +102,40 @@ def land(month: str, con: duckdb.DuckDBPyConnection) -> int:
     return rows
 
 
+def land_stations(gbfs_file: str | None, con: duckdb.DuckDBPyConnection) -> int:
+    """Write the current station list with dock capacity to bronze Parquet; return the row count.
+
+    GBFS is a live feed, so this is a snapshot of today's capacity, not the capacity of each past day.
+    """
+    if gbfs_file:
+        payload = json.loads(Path(gbfs_file).read_text(encoding="utf-8"))
+    else:
+        with urlopen(GBFS_URL, timeout=120) as response:
+            payload = json.loads(response.read())
+    snapshot = datetime.fromtimestamp(payload["last_updated"], tz=timezone.utc).isoformat(timespec="seconds")
+    rows = [
+        {
+            "gbfs_station_id": s["station_id"],
+            "short_name": s.get("short_name"),
+            "name": s.get("name"),
+            "capacity": s.get("capacity"),
+            "lat": s.get("lat"),
+            "lon": s.get("lon"),
+            "snapshot_utc": snapshot,
+        }
+        for s in payload["data"]["stations"]
+    ]
+    STATIONS.mkdir(parents=True, exist_ok=True)
+    con.execute("CREATE OR REPLACE TEMP TABLE gbfs AS SELECT * FROM (SELECT unnest(?, recursive := true))", [rows])
+    con.execute(f"COPY gbfs TO '{STATIONS / 'station_information.parquet'}' (FORMAT parquet)")
+    return len(rows)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--start", required=True, help="first month, YYYY-MM")
     parser.add_argument("--end", required=True, help="last month, YYYY-MM")
+    parser.add_argument("--gbfs-file", help="use a saved station_information.json instead of the live feed")
     args = parser.parse_args()
 
     con = duckdb.connect()
@@ -111,6 +145,7 @@ def main() -> None:
         total += rows
         print(f"{month}: {rows:>9,} rows landed")
     print(f"total: {total:,} rows")
+    print(f"stations (GBFS): {land_stations(args.gbfs_file, con):,} rows landed")
 
 
 if __name__ == "__main__":

@@ -15,6 +15,15 @@
 - Delas, caem 5 ou mais bicicletas abaixo do estoque da manhã num dia médio: 127 (30%)
 - Dessas 127, com saldo diário entre -2 e +2: 110
 - Loop (5 estações), dias úteis: pico de entrada +39.6/h, pico de saída -29.3/h
+- Capacidade (GBFS, retrato de 2026-12-04): 420 das 424 estações movimentadas
+- Dias-estação em que a variação do dia passou da capacidade: 2,949 de 153,300 (1.9%)
+- Estações com pelo menos um desses dias: 270; com 10% ou mais dos dias: 16
+- Estações com mais dias acima da capacidade:
+  - Ogden Ave & Chicago Ave: 7 vagas, variação média 8.4, 67.1% dos dias
+  - Spaulding Ave & Armitage Ave: 7 vagas, variação média 6.0, 42.5% dos dias
+  - Throop St & Taylor St: 7 vagas, variação média 6.0, 41.6% dos dias
+  - Franklin St & Adams St: 15 vagas, variação média 11.5, 31.8% dos dias
+  - Paulina St & Montrose Ave: 7 vagas, variação média 5.0, 26.0% dos dias
 - Maiores quedas no meio do dia:
   - Indiana Ave & Roosevelt Rd: saldo diário -2.68, ponto mais baixo -14.35
   - Clark St & Elm St: saldo diário -2.54, ponto mais baixo -14.18
