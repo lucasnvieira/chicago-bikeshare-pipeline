@@ -22,4 +22,5 @@ jobs:
         run: python pipeline/ingest.py --start 2026-01 --end 2026-01
       - name: dbt build (silver, gold and tests)
         working-directory: dbt
-        run: dbt build --profiles-dir . --vars '{window_start: "2026-01-01", window_end: "2026-02-01"}'
+        run: |
+          dbt build --profiles-dir . --vars '{window_start: "2026-01-01", window_end: "2026-02-01"}'
