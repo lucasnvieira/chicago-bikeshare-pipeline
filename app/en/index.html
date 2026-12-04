@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bike rebalancing in Chicago · Lucas Vieira</title>
+  <meta name="description" content="How many bikes does each station need in the morning so it does not run empty? A pipeline over 6.29 million public trips from Chicago.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="alternate" hreflang="pt-BR" href="../">
+  <script>
+    // Apply the saved theme before the page paints.
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topo">
+    <div class="container topo-linha">
+      <a class="marca" href="https://lucasvieira.tech">
+        <!-- Same mark as the Projects section of the site: 4-node graph with the blue highlight node. -->
+        <svg class="monograma" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1F3A6B"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8.5L17.5 23" stroke="#9AA1AC" stroke-width="1.8"/><path d="M9 8.5V22.5H17.5L24 10" stroke="#F6F4EF" stroke-width="2.4"/></g><circle cx="9" cy="8.5" r="2.6" fill="#F6F4EF"/><circle cx="9" cy="22.5" r="2.6" fill="#F6F4EF"/><circle cx="24" cy="10" r="2.6" fill="#F6F4EF"/><circle cx="17.5" cy="23" r="4" fill="#8FB2EC"/></svg>
+        <span>lucasvieira.tech</span>
+      </a>
+      <nav>
+        <a href="https://github.com/lucasnvieira/chicago-bikeshare-pipeline">GitHub</a>
+        <a href="https://github.com/lucasnvieira/chicago-bikeshare-pipeline/tree/main/dbt/models">dbt models</a>
+        <a href="https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing">Tableau dashboard</a>
+        <a class="tema idioma" href="../" hreflang="pt-BR" lang="pt-BR" aria-label="Ler em português">PT</a>
+        <button class="tema" type="button" aria-label="Toggle light and dark theme">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="container capa">
+      <p class="mono rotulo">Data engineering · Chicago</p>
+      <h1>Bike rebalancing</h1>
+      <p class="linha-fina">Without rebalancing trucks, how many bikes does each station need in the morning so it does not run empty during the day, and where does this matter most?</p>
+      <p class="mono meta">December 2026 · Python · DuckDB · dbt · SQL · GitHub Actions</p>
+
+      <div class="tiles">
+        <div class="tile"><p class="tile-rotulo">Trips analyzed</p><p class="tile-valor">6.13 <small>M</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Busy stations that dip 5+ bikes during the day</p><p class="tile-valor">30<small>%</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Stations too small on 10%+ of days</p><p class="tile-valor">16</p></div>
+        <div class="tile"><p class="tile-rotulo">Data quality tests in the pipeline</p><p class="tile-valor">30</p></div>
+      </div>
+      <p class="nota-tiles">November 2025 to October 2026. Busy station: 10 or more departures on an average day (424 stations).</p>
+    </section>
+
+    <section class="container passo" id="dados">
+      <p class="mono numero">01</p>
+      <div class="passo-corpo">
+        <h2>The data and the pipeline</h2>
+        <p>Chicago's bike-share system publishes one file per month with every trip: start, end, stations, bike type and rider type. I used the 12 most recent months, from November 2025 to October 2026, with 6,294,451 rows. For the capacity of each station, I used the official station feed (GBFS).</p>
+        <div class="fluxo">monthly files + GBFS feed → Python (ingestion to Parquet) → DuckDB → dbt: staging → silver → gold → 30 tests → this report</div>
+        <div class="esquema">
+          <div class="tabela-card"><p class="mono">silver.trips</p><p>one row per trip, with a quality flag</p><span>6,294,288 trips in the window</span></div>
+          <div class="tabela-card"><p class="mono">gold.station_daily_balance</p><p>net, lowest point and swing of each station per day</p><span>station × day</span></div>
+          <div class="tabela-card"><p class="mono">gold.rebalancing_priority</p><p>one row per station, with capacity and ranking</p><span>2,023 stations with trips</span></div>
+        </div>
+        <p>GitHub Actions runs the full pipeline on one month of data on every code change. The raw data is not in the repository: the license allows analysis and published studies, but not redistributing the files.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="qualidade">
+      <p class="mono numero">02</p>
+      <div class="passo-corpo">
+        <h2>Problems found in the data</h2>
+        <ul>
+          <li><strong>Wrong file name.</strong> The January 2026 zip contains a file named <code>202501-divvy-tripdata.csv</code>, but the trips are from January 2026. The ingestion does not trust the inner name and records both.</li>
+          <li><strong>Trips repeated across months.</strong> 35 trips that crossed midnight on April 30 appear in both the April and May files. I keep one copy.</li>
+          <li><strong>Format change.</strong> The <code>ride_id</code> was a 16-character hexadecimal string until September 2026 and became numeric in October.</li>
+          <li><strong>Quotes inside names.</strong> Stations such as <code>Public Rack - Senka "Edward Duke" Park</code> break a CSV read without explicit quoting rules.</li>
+          <li><strong>Trips flagged, not deleted.</strong> 159,006 shorter than 60 seconds (false start or bike swap), 5,128 longer than 24 hours, 29 with negative duration and 13 from a test station. The remaining 6,130,112 (97.4%) go into the analysis.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="container passo" id="queda">
+      <p class="mono numero">03</p>
+      <div class="passo-corpo">
+        <h2>The end-of-day balance is misleading</h2>
+        <p>The simplest way to measure imbalance is to compare arrivals and departures over the day. But a station can lose 14 bikes by the afternoon and get almost all of them back at night, and someone who arrived in the middle of the day may have found it empty. So I added up the flow hour by hour and kept the lowest point of each day.</p>
+        <p>Of the 424 busy stations, 127 (30%) fall 5 or more bikes below their morning stock on an average day. Of these, 110 have a daily net between −2 and +2: a daily balance report would call them balanced.</p>
+        <div class="grafico">
+          <div class="area-grafico" id="queda-grafico"></div>
+          <div class="legenda-grafico"><span><i class="chave campinas"></i>Lowest point of the day</span><span><i class="chave global"></i>End-of-day net</span></div>
+        </div>
+        <p class="legenda">Daily average, in bikes, relative to the morning stock. The 12 busy stations with the deepest dip.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="capacidade">
+      <p class="mono numero">04</p>
+      <div class="passo-corpo">
+        <h2>Station size matters more than the size of the dip</h2>
+        <p>When the gap between the day's highest and lowest point is larger than the number of docks, no starting stock solves it: at some point the station is empty or full. This happened on 2,949 of 153,300 station-days (1.9%), but not evenly. Sixteen stations go over the limit on 10% or more of days, and the worst ones have only 7 docks.</p>
+        <div class="tabela-dados"><div>
+          <table>
+            <thead><tr><th>Station</th><th>Docks</th><th>Average daily swing</th><th>Days over capacity</th></tr></thead>
+            <tbody id="tabela-capacidade"></tbody>
+          </table>
+        </div></div>
+        <p>For these stations, adding docks may cost less than sending a truck almost every day. Indiana Ave &amp; Roosevelt Rd, the one with the deepest dip, has 39 docks and went over the limit on 0.5% of days.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="loop">
+      <p class="mono numero">05</p>
+      <div class="passo-corpo">
+        <h2>The Loop works like a pendulum</h2>
+        <p>In the office district, the weekday pattern is clear. Adding up five Loop stations, up to 39.6 bikes per hour arrive at 7 a.m. and up to 29.3 per hour leave at 4 p.m. This sets the rebalancing window: remove the surplus late in the morning and bring bikes back before the afternoon peak.</p>
+        <div class="grafico">
+          <div class="area-grafico" id="pendulo"></div>
+          <div class="legenda-grafico"><span><i class="chave campinas"></i>More arrivals than departures</span><span><i class="chave global"></i>More departures than arrivals</span></div>
+        </div>
+        <p class="legenda">Arrivals minus departures per hour, weekday average. Franklin St &amp; Monroe St, Wells St &amp; Madison St, LaSalle St &amp; Jackson Blvd, Franklin St &amp; Jackson Blvd and Dearborn St &amp; Madison St.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="demanda">
+      <p class="mono numero">06</p>
+      <div class="passo-corpo">
+        <h2>Demand in context</h2>
+        <p>Demand changes a lot with the season: the July and August peak is more than six times January. 64.7% of valid trips were by members and 71.4% by e-bike. 32.5% have no station at one end, because e-bikes can be locked to public racks.</p>
+        <div class="grafico">
+          <div class="area-grafico" id="mensal"></div>
+        </div>
+        <p class="legenda">Valid trips per month.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="limitacoes">
+      <p class="mono numero">07</p>
+      <div class="passo-corpo">
+        <h2>Limitations and next steps</h2>
+        <ul>
+          <li>Capacity comes from a current snapshot of the GBFS feed (December 2026). A station that changed size during the year may look distorted.</li>
+          <li>The rebalancing the operator already does is not in the data. The result shows the need for rebalancing, not the real stock at each hour.</li>
+          <li>A forecasting model by station and hour would allow planning the next day's route.</li>
+          <li>To explore station by station, I built an <a href="https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing">interactive dashboard on Tableau Public</a> with the map, the hourly profile and the list of stations over capacity. It uses aggregate tables from the gold layer, with no individual trips, and data download is turned off. The same dashboard could be rebuilt in Power BI or Looker.</li>
+          <li>I had done similar projects in the cloud before (Azure Synapse, Azure Databricks and an Apache Iceberg lakehouse on AWS). Here I used a local, open stack that anyone can reproduce without a cloud account.</li>
+        </ul>
+        <h3>References</h3>
+        <ul class="referencias">
+          <li>Divvy, trip data. <a href="https://divvybikes.com/system-data">divvybikes.com/system-data</a>, under the <a href="https://divvybikes.com/data-license-agreement">Divvy Data License Agreement</a>.</li>
+          <li>Chicago GBFS station feed (capacity).</li>
+          <li>dbt and DuckDB, official documentation. <a href="https://docs.getdbt.com">docs.getdbt.com</a> · <a href="https://duckdb.org/docs/">duckdb.org/docs</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container rodape">
+    <p>Lucas Vieira · <a href="https://lucasvieira.tech">lucasvieira.tech</a> · <a href="https://github.com/lucasnvieira/chicago-bikeshare-pipeline">source code</a> · no affiliation with Divvy, Lyft or the City of Chicago</p>
+    <p>I used Claude Code as a tool to write the code and review the text. I set the topic and the question, guided the work and reviewed the results.</p>
+  </footer>
+
+  <script src="../data.js"></script>
+  <script src="../app.js"></script>
+</body>
+</html>

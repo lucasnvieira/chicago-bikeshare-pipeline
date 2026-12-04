@@ -91,6 +91,8 @@ Usei o Claude Code (Anthropic) como ferramenta neste projeto, para escrever o c√
 
 A data pipeline over 12 months of public trips from Chicago's bike-share system (November 2025 to October 2026, 6.29 million rows). Python downloads the files, DuckDB stores the layers, dbt transforms and tests them, and GitHub Actions runs everything on each change.
 
+[Report in English](https://lucasnvieira.github.io/chicago-bikeshare-pipeline/en/)
+
 **Findings**
 
 - **The end-of-day balance is misleading.** Of the 424 busy stations (10 or more departures a day), 127 (30%) fall 5 or more bikes below their morning stock at some point of an average day. For 110 of them, the daily net stays between -2 and +2, so a daily balance report would call them balanced.

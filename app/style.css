@@ -264,3 +264,10 @@ pre, code { font-variant-ligatures: none; }
 /* Tiles: labels can wrap to one or two lines, so the value sits at the bottom and all values line up. */
 .tile { display: flex; flex-direction: column; gap: 0.5rem; }
 .tile .tile-valor { margin-top: auto; }
+
+/* Language switch: same box as the theme button, with a short label. */
+.idioma { font-family: var(--fonte-mono); font-size: 0.75rem; font-weight: 500; text-decoration: none; }
+/* On phones only the language and theme buttons stay in the bar; the links are in the footer and section 07. */
+@media (max-width: 640px) {
+  .topo nav a:not(.tema) { display: none; }
+}

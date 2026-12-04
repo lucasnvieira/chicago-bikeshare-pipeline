@@ -2,6 +2,34 @@
 // so the charts follow the light and dark themes.
 const D = window.BIKES;
 const SVG_NS = "http://www.w3.org/2000/svg";
+// The English page (en/index.html) reuses this file: pick labels and number format from <html lang>.
+const EN = document.documentElement.lang.startsWith("en");
+const LOCALE = EN ? "en-US" : "pt-BR";
+const T = EN ? {
+  pendulum: "Arrivals minus departures per hour at five Loop stations, weekdays",
+  pendTip: (h, a, d, n) => `${h}:00: ${a} arrivals, ${d} departures, net ${n} per hour`,
+  hour: (h) => `${h}h`,
+  dip: "End-of-day net and lowest point of the day by station",
+  dipEnd: (s, v) => `${s}: end-of-day net ${v}`,
+  dipLow: (s, v, c) => `${s}: lowest point ${v} (${c} docks)`,
+  monthly: "Valid trips per month, members and casual riders",
+  thousands: (v) => `${v}k`,
+  months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  series: [["casual", "global", "casual"], ["member", "campinas", "members"]],
+  monthTip: (m, v, l) => `${m}: ${v} ${l} trips`,
+} : {
+  pendulum: "Chegadas menos saídas por hora em cinco estações do Loop, dias úteis",
+  pendTip: (h, a, d, n) => `${h}h: ${a} chegadas, ${d} saídas, saldo ${n} por hora`,
+  hour: (h) => `${h}h`,
+  dip: "Saldo do fim do dia e ponto mais baixo do dia por estação",
+  dipEnd: (s, v) => `${s}: saldo no fim do dia ${v}`,
+  dipLow: (s, v, c) => `${s}: ponto mais baixo ${v} (${c} vagas)`,
+  monthly: "Viagens válidas por mês, membros e avulsos",
+  thousands: (v) => `${v} mil`,
+  months: ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"],
+  series: [["casual", "global", "avulsos"], ["member", "campinas", "membros"]],
+  monthTip: (m, v, l) => `${m}: ${v} viagens de ${l}`,
+};
 
 function svg(tag, attrs = {}, parent) {
   const el = document.createElementNS(SVG_NS, tag);
@@ -10,7 +38,7 @@ function svg(tag, attrs = {}, parent) {
   return el;
 }
 
-const num = (v, digits = 1) => v.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace("-", "−");
+const num = (v, digits = 1) => v.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace("-", "−");
 const signed = (v, digits = 1) => (v > 0 ? "+" : "") + num(v, digits);
 
 function tip(el, text) {
@@ -29,7 +57,7 @@ function niceTicks(min, max, count) {
 // 1. Weekday net flow per hour for five Loop stations.
 function pendulum(container) {
   const W = 720, H = 300, m = { t: 16, r: 12, b: 34, l: 44 };
-  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Chegadas menos saídas por hora em cinco estações do Loop, dias úteis" }, container);
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": T.pendulum }, container);
   const vals = D.pendulum.map((d) => d.net);
   const lo = Math.min(...vals), hi = Math.max(...vals);
   const ticks = niceTicks(lo, hi, 5);
@@ -44,8 +72,8 @@ function pendulum(container) {
   for (const d of D.pendulum) {
     const top = y(Math.max(d.net, 0)), bottom = y(Math.min(d.net, 0));
     const bar = svg("rect", { x: x(d.hour) + 2, y: top, width: bw - 4, height: Math.max(bottom - top, 0.5), rx: 2, class: d.net >= 0 ? "barra-chega" : "barra-sai" }, root);
-    tip(bar, `${d.hour}h: ${num(d.arrivals)} chegadas, ${num(d.departures)} saídas, saldo ${signed(d.net)} por hora`);
-    if (d.hour % 2 === 0) svg("text", { x: x(d.hour) + bw / 2, y: H - m.b + 18, "text-anchor": "middle", class: "eixo-texto" }, root).textContent = `${d.hour}h`;
+    tip(bar, T.pendTip(d.hour, num(d.arrivals), num(d.departures), signed(d.net)));
+    if (d.hour % 2 === 0) svg("text", { x: x(d.hour) + bw / 2, y: H - m.b + 18, "text-anchor": "middle", class: "eixo-texto" }, root).textContent = T.hour(d.hour);
   }
 }
 
@@ -54,7 +82,7 @@ function dip(container) {
   const rows = D.dip;
   const rowH = 30, W = 720, m = { t: 10, r: 16, b: 34, l: 230 };
   const H = m.t + m.b + rowH * rows.length;
-  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Saldo do fim do dia e ponto mais baixo do dia por estação" }, container);
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": T.dip }, container);
   const lo = Math.min(...rows.map((r) => r.low)), hi = Math.max(0, ...rows.map((r) => r.net));
   const ticks = niceTicks(lo, hi, 6);
   const x0 = Math.min(ticks[0], lo), x1 = Math.max(ticks[ticks.length - 1], hi);
@@ -67,34 +95,33 @@ function dip(container) {
     const cy = m.t + rowH * i + rowH / 2;
     svg("text", { x: m.l - 10, y: cy + 4, "text-anchor": "end", class: "rotulo-linha" }, root).textContent = r.station;
     svg("line", { x1: x(r.low), x2: x(r.net), y1: cy, y2: cy, class: "haste" }, root);
-    tip(svg("circle", { cx: x(r.net), cy, r: 6, class: "ponto-fim" }, root), `${r.station}: saldo no fim do dia ${signed(r.net, 2)}`);
-    tip(svg("circle", { cx: x(r.low), cy, r: 6, class: "ponto-baixo" }, root), `${r.station}: ponto mais baixo ${signed(r.low, 2)} (${r.capacity} vagas)`);
+    tip(svg("circle", { cx: x(r.net), cy, r: 6, class: "ponto-fim" }, root), T.dipEnd(r.station, signed(r.net, 2)));
+    tip(svg("circle", { cx: x(r.low), cy, r: 6, class: "ponto-baixo" }, root), T.dipLow(r.station, signed(r.low, 2), r.capacity));
   });
 }
 
 // 3. Monthly valid trips, members and casual riders.
 function monthly(container) {
   const W = 720, H = 260, m = { t: 16, r: 90, b: 34, l: 56 };
-  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Viagens válidas por mês, membros e avulsos" }, container);
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": T.monthly }, container);
   const rows = D.monthly;
   const hi = Math.max(...rows.map((r) => r.member));
   const ticks = niceTicks(0, hi, 4);
   const y1 = Math.max(ticks[ticks.length - 1], hi);
   const y = (v) => m.t + (H - m.t - m.b) * (1 - v / y1);
   const x = (i) => m.l + (W - m.l - m.r) * i / (rows.length - 1);
-  const meses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
   for (const t of ticks) {
     svg("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: t === 0 ? "linha-zero" : "grade-linha" }, root);
-    svg("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end", class: "eixo-texto" }, root).textContent = t === 0 ? "0" : `${num(t / 1000, 0)} mil`;
+    svg("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end", class: "eixo-texto" }, root).textContent = t === 0 ? "0" : T.thousands(num(t / 1000, 0));
   }
   rows.forEach((r, i) => {
     const [ano, mes] = r.month.split("-");
-    svg("text", { x: x(i), y: H - m.b + 18, "text-anchor": "middle", class: "eixo-texto" }, root).textContent = `${meses[+mes - 1]}${i === 0 || mes === "01" ? "/" + ano.slice(2) : ""}`;
+    svg("text", { x: x(i), y: H - m.b + 18, "text-anchor": "middle", class: "eixo-texto" }, root).textContent = `${T.months[+mes - 1]}${i === 0 || mes === "01" ? "/" + ano.slice(2) : ""}`;
   });
-  for (const [key, cls, label] of [["casual", "global", "avulsos"], ["member", "campinas", "membros"]]) {
+  for (const [key, cls, label] of T.series) {
     const pts = rows.map((r, i) => `${x(i)},${y(r[key])}`).join(" ");
     svg("polyline", { points: pts, class: `serie ${cls}` }, root);
-    rows.forEach((r, i) => tip(svg("circle", { cx: x(i), cy: y(r[key]), r: 4, class: `ponto ${cls}` }, root), `${r.month}: ${r[key].toLocaleString("pt-BR")} viagens de ${label}`));
+    rows.forEach((r, i) => tip(svg("circle", { cx: x(i), cy: y(r[key]), r: 4, class: `ponto ${cls}` }, root), T.monthTip(r.month, r[key].toLocaleString(LOCALE), label)));
     const last = rows[rows.length - 1];
     svg("text", { x: x(rows.length - 1) + 10, y: y(last[key]) + 4, class: "rotulo-fim" }, root).textContent = label;
   }
