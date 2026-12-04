@@ -260,3 +260,7 @@ pre, code { font-variant-ligatures: none; }
 .ponto-baixo { fill: var(--s-campinas); stroke: var(--superficie); stroke-width: 2; }
 .rotulo-linha { font-size: 12px; fill: var(--texto-2); }
 .fluxo { font-family: var(--fonte-mono); font-size: 0.8rem; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 0.9rem 1rem; margin: 0 0 1.25rem; overflow-x: auto; white-space: nowrap; }
+
+/* Tiles: labels can wrap to one or two lines, so the value sits at the bottom and all values line up. */
+.tile { display: flex; flex-direction: column; gap: 0.5rem; }
+.tile .tile-valor { margin-top: auto; }
