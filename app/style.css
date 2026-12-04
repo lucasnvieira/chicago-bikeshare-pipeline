@@ -98,7 +98,8 @@ strong { font-weight: 600; }
 /* Top bar */
 .topo { position: sticky; top: 0; z-index: 10; background: var(--fundo); border-bottom: 1px solid var(--borda); }
 .topo-linha { display: flex; align-items: center; justify-content: space-between; gap: 1rem; height: 3.5rem; }
-.marca { white-space: nowrap; font-family: var(--fonte-mono); font-size: 0.85rem; color: var(--texto); text-decoration: none; }
+.marca { display: inline-flex; align-items: center; gap: 0.6rem; white-space: nowrap; font-family: var(--fonte-titulo); font-weight: 600; color: var(--texto); text-decoration: none; }
+.monograma { flex: none; display: block; width: 1.75rem; height: 1.75rem; }
 .topo nav { display: flex; align-items: center; gap: 0.9rem; font-size: 0.9rem; }
 .topo nav a { color: var(--texto-2); text-decoration: none; }
 .topo nav a:hover { color: var(--destaque); }
