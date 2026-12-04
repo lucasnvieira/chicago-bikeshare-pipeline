@@ -140,7 +140,7 @@ function capacityTable(tbody) {
 }
 
 // ---------- theme and start ----------
-document.querySelector(".tema").addEventListener("click", () => {
+document.querySelector("button.tema").addEventListener("click", () => {
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   root.dataset.theme = dark ? "light" : "dark";
