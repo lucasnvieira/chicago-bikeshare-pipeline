@@ -1,4 +1,4 @@
-# Números do relatório (gerado por analysis/build_figures.py)
+# Números do relatório (gerado por analysis/build_report.py)
 
 - Linhas na camada bronze: 6,294,451
 - Duplicatas exatas entre arquivos mensais: 35

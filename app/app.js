@@ -1,0 +1,126 @@
+// Draws the report charts as SVG from window.BIKES (app/data.js), using the CSS color tokens
+// so the charts follow the light and dark themes.
+const D = window.BIKES;
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svg(tag, attrs = {}, parent) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+
+const num = (v, digits = 1) => v.toLocaleString("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace("-", "−");
+const signed = (v, digits = 1) => (v > 0 ? "+" : "") + num(v, digits);
+
+function tip(el, text) {
+  svg("title", {}, el).textContent = text;
+}
+
+function niceTicks(min, max, count) {
+  const step0 = (max - min) / count;
+  const mag = 10 ** Math.floor(Math.log10(step0));
+  const step = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= step0);
+  const ticks = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
+  return ticks;
+}
+
+// 1. Weekday net flow per hour for five Loop stations.
+function pendulum(container) {
+  const W = 720, H = 300, m = { t: 16, r: 12, b: 34, l: 44 };
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Chegadas menos saídas por hora em cinco estações do Loop, dias úteis" }, container);
+  const vals = D.pendulum.map((d) => d.net);
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const ticks = niceTicks(lo, hi, 5);
+  const y0 = Math.min(ticks[0], lo), y1 = Math.max(ticks[ticks.length - 1], hi);
+  const y = (v) => m.t + (H - m.t - m.b) * (1 - (v - y0) / (y1 - y0));
+  const bw = (W - m.l - m.r) / 24;
+  const x = (h) => m.l + h * bw;
+  for (const t of ticks) {
+    svg("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: t === 0 ? "linha-zero" : "grade-linha" }, root);
+    svg("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end", class: "eixo-texto" }, root).textContent = num(t, 0);
+  }
+  for (const d of D.pendulum) {
+    const top = y(Math.max(d.net, 0)), bottom = y(Math.min(d.net, 0));
+    const bar = svg("rect", { x: x(d.hour) + 2, y: top, width: bw - 4, height: Math.max(bottom - top, 0.5), rx: 2, class: d.net >= 0 ? "barra-chega" : "barra-sai" }, root);
+    tip(bar, `${d.hour}h: ${num(d.arrivals)} chegadas, ${num(d.departures)} saídas, saldo ${signed(d.net)} por hora`);
+    if (d.hour % 2 === 0) svg("text", { x: x(d.hour) + bw / 2, y: H - m.b + 18, "text-anchor": "middle", class: "eixo-texto" }, root).textContent = `${d.hour}h`;
+  }
+}
+
+// 2. End-of-day balance vs lowest point of the day, busy stations with the deepest dip.
+function dip(container) {
+  const rows = D.dip;
+  const rowH = 30, W = 720, m = { t: 10, r: 16, b: 34, l: 230 };
+  const H = m.t + m.b + rowH * rows.length;
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Saldo do fim do dia e ponto mais baixo do dia por estação" }, container);
+  const lo = Math.min(...rows.map((r) => r.low)), hi = Math.max(0, ...rows.map((r) => r.net));
+  const ticks = niceTicks(lo, hi, 6);
+  const x0 = Math.min(ticks[0], lo), x1 = Math.max(ticks[ticks.length - 1], hi);
+  const x = (v) => m.l + (W - m.l - m.r) * (v - x0) / (x1 - x0);
+  for (const t of ticks) {
+    svg("line", { x1: x(t), x2: x(t), y1: m.t, y2: H - m.b, class: t === 0 ? "linha-zero" : "grade-linha" }, root);
+    svg("text", { x: x(t), y: H - m.b + 18, "text-anchor": "middle", class: "eixo-texto" }, root).textContent = num(t, 0);
+  }
+  rows.forEach((r, i) => {
+    const cy = m.t + rowH * i + rowH / 2;
+    svg("text", { x: m.l - 10, y: cy + 4, "text-anchor": "end", class: "rotulo-linha" }, root).textContent = r.station;
+    svg("line", { x1: x(r.low), x2: x(r.net), y1: cy, y2: cy, class: "haste" }, root);
+    tip(svg("circle", { cx: x(r.net), cy, r: 6, class: "ponto-fim" }, root), `${r.station}: saldo no fim do dia ${signed(r.net, 2)}`);
+    tip(svg("circle", { cx: x(r.low), cy, r: 6, class: "ponto-baixo" }, root), `${r.station}: ponto mais baixo ${signed(r.low, 2)} (${r.capacity} vagas)`);
+  });
+}
+
+// 3. Monthly valid trips, members and casual riders.
+function monthly(container) {
+  const W = 720, H = 260, m = { t: 16, r: 90, b: 34, l: 56 };
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Viagens válidas por mês, membros e avulsos" }, container);
+  const rows = D.monthly;
+  const hi = Math.max(...rows.map((r) => r.member));
+  const ticks = niceTicks(0, hi, 4);
+  const y1 = Math.max(ticks[ticks.length - 1], hi);
+  const y = (v) => m.t + (H - m.t - m.b) * (1 - v / y1);
+  const x = (i) => m.l + (W - m.l - m.r) * i / (rows.length - 1);
+  const meses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  for (const t of ticks) {
+    svg("line", { x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), class: t === 0 ? "linha-zero" : "grade-linha" }, root);
+    svg("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end", class: "eixo-texto" }, root).textContent = t === 0 ? "0" : `${num(t / 1000, 0)} mil`;
+  }
+  rows.forEach((r, i) => {
+    const [ano, mes] = r.month.split("-");
+    svg("text", { x: x(i), y: H - m.b + 18, "text-anchor": "middle", class: "eixo-texto" }, root).textContent = `${meses[+mes - 1]}${i === 0 || mes === "01" ? "/" + ano.slice(2) : ""}`;
+  });
+  for (const [key, cls, label] of [["casual", "global", "avulsos"], ["member", "campinas", "membros"]]) {
+    const pts = rows.map((r, i) => `${x(i)},${y(r[key])}`).join(" ");
+    svg("polyline", { points: pts, class: `serie ${cls}` }, root);
+    rows.forEach((r, i) => tip(svg("circle", { cx: x(i), cy: y(r[key]), r: 4, class: `ponto ${cls}` }, root), `${r.month}: ${r[key].toLocaleString("pt-BR")} viagens de ${label}`));
+    const last = rows[rows.length - 1];
+    svg("text", { x: x(rows.length - 1) + 10, y: y(last[key]) + 4, class: "rotulo-fim" }, root).textContent = label;
+  }
+}
+
+function capacityTable(tbody) {
+  for (const r of D.capacity) {
+    const tr = document.createElement("tr");
+    for (const v of [r.station, r.capacity, num(r.swing), num(r.share * 100) + "%"]) {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+}
+
+// ---------- theme and start ----------
+document.querySelector(".tema").addEventListener("click", () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+});
+
+pendulum(document.getElementById("pendulo"));
+dip(document.getElementById("queda-grafico"));
+monthly(document.getElementById("mensal"));
+capacityTable(document.getElementById("tabela-capacidade"));

@@ -8,4 +8,4 @@ cd "$(dirname "$0")"
 
 python pipeline/ingest.py --start "$START" --end "$END"
 (cd dbt && dbt build --profiles-dir .)
-python analysis/build_figures.py
+python analysis/build_report.py

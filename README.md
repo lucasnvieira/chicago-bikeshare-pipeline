@@ -14,7 +14,7 @@ Pipeline de dados com 12 meses de viagens públicas do sistema de bicicletas com
 - **O Loop funciona como um pêndulo.** Em dias úteis, cinco estações da área de escritórios recebem até 39,6 bicicletas por hora às 7h e perdem até 29,3 por hora às 16h. A reposição tem hora certa: retirar bicicletas no fim da manhã e devolver antes das 15h.
 - **Contexto:** 71,4% das viagens válidas foram de bicicleta elétrica, 32,5% não têm estação em uma das pontas (bicicleta presa em suporte público) e 64,7% foram de membros.
 
-Todos os números saem de [`docs/numbers.md`](docs/numbers.md), gerado pelo próprio pipeline.
+Todos os números saem de [`analysis/numbers.md`](analysis/numbers.md), gerado pelo próprio pipeline.
 
 ## Arquitetura
 
@@ -22,7 +22,7 @@ Todos os números saem de [`docs/numbers.md`](docs/numbers.md), gerado pelo pró
 arquivos mensais (S3 público) + feed GBFS de estações → ingest.py → bronze (Parquet, texto como publicado)
     → dbt: staging (tipos) → silver (viagens deduplicadas e marcadas, estações)
     → gold (fluxo por estação e hora, saldo diário, ranking de rebalanceamento)
-    → testes de qualidade → figuras e exportação para o dashboard
+    → testes de qualidade → relatório (app/) e exportação para BI
 ```
 
 | Camada | Modelo | O que faz |
@@ -55,7 +55,7 @@ São 30 testes no `dbt build`: unicidade e não nulos nas chaves, valores aceito
 - duração válida para toda viagem marcada como `ok`;
 - total de saídas na tabela de fluxo igual ao total de viagens com estação de origem.
 
-O GitHub Actions roda o pipeline completo com um mês (janeiro de 2026) a cada push.
+O GitHub Actions roda o pipeline completo com um mês (janeiro de 2026) a cada push e publica o relatório da pasta `app/` no GitHub Pages.
 
 ## Como rodar
 
@@ -96,6 +96,6 @@ A data pipeline over 12 months of public trips from Chicago's bike-share system 
 - **Station size matters more than the size of the dip.** Joined with dock capacity (GBFS feed), on 2,949 of 153,300 station-days (1.9%) the gap between the day's highest and lowest point was larger than the number of docks, so no starting stock could avoid an empty or full station. This concentrates in 16 stations that go over the limit on 10% or more of days. The worst is Ogden Ave & Chicago Ave, with 7 docks, on 67.1% of days.
 - **The Loop works like a pendulum.** On weekdays, five office-area stations gain up to 39.6 bikes per hour at 7 a.m. and lose up to 29.3 per hour at 4 p.m.
 
-**Stack:** Python, DuckDB, dbt (30 data tests), Parquet, GitHub Actions, matplotlib. **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
+**Stack:** Python, DuckDB, dbt (30 data tests), Parquet, GitHub Actions, HTML/SVG. **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
 
 **AI use:** I used Claude Code (Anthropic) as a tool in this project, to write the code and review the text. I set the topic and the question, guided the work and reviewed the results.

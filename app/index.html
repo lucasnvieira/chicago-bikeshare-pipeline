@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rebalanceamento de bicicletas em Chicago · Lucas Vieira</title>
+  <meta name="description" content="Quantas bicicletas cada estação precisa ter de manhã para não esvaziar? Pipeline com 6,29 milhões de viagens públicas de Chicago.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply the saved theme before the page paints.
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="topo">
+    <div class="container topo-linha">
+      <a class="marca" href="https://lucasvieira.tech">[LV] lucasvieira.tech</a>
+      <nav>
+        <a href="https://github.com/lucasnvieira/chicago-bikeshare-pipeline">GitHub</a>
+        <a href="https://github.com/lucasnvieira/chicago-bikeshare-pipeline/tree/main/dbt/models">Modelos dbt</a>
+        <button class="tema" type="button" aria-label="Alternar tema claro e escuro">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="container capa">
+      <p class="mono rotulo">Engenharia de dados · Chicago</p>
+      <h1>Rebalanceamento de bicicletas</h1>
+      <p class="linha-fina">Sem caminhões de reposição, quantas bicicletas cada estação precisa ter de manhã para não esvaziar durante o dia, e onde isso pesa mais?</p>
+      <p class="mono meta">Dezembro de 2026 · Python · DuckDB · dbt · SQL · GitHub Actions</p>
+
+      <div class="tiles">
+        <div class="tile"><p class="tile-rotulo">Viagens analisadas</p><p class="tile-valor">6,13 <small>mi</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Estações movimentadas que caem 5+ bicicletas no dia</p><p class="tile-valor">30<small>%</small></p></div>
+        <div class="tile"><p class="tile-rotulo">Estações pequenas demais em 10%+ dos dias</p><p class="tile-valor">16</p></div>
+        <div class="tile"><p class="tile-rotulo">Testes de qualidade no pipeline</p><p class="tile-valor">30</p></div>
+      </div>
+      <p class="nota-tiles">Novembro de 2025 a outubro de 2026. Estação movimentada: 10 ou mais saídas num dia médio (424 estações).</p>
+    </section>
+
+    <section class="container passo" id="dados">
+      <p class="mono numero">01</p>
+      <div class="passo-corpo">
+        <h2>Os dados e o pipeline</h2>
+        <p>O sistema de bicicletas compartilhadas de Chicago publica um arquivo por mês com cada viagem: início, fim, estações, tipo de bicicleta e tipo de usuário. Usei os 12 meses mais recentes, de novembro de 2025 a outubro de 2026, com 6.294.451 linhas. Para a capacidade de cada estação, usei o feed oficial de estações (GBFS).</p>
+        <div class="fluxo">arquivos mensais + feed GBFS → Python (ingestão em Parquet) → DuckDB → dbt: staging → silver → gold → 30 testes → este relatório</div>
+        <div class="esquema">
+          <div class="tabela-card"><p class="mono">silver.trips</p><p>uma linha por viagem, com marcação de qualidade</p><span>6.294.288 viagens na janela</span></div>
+          <div class="tabela-card"><p class="mono">gold.station_daily_balance</p><p>saldo, ponto mais baixo e variação de cada estação por dia</p><span>estação × dia</span></div>
+          <div class="tabela-card"><p class="mono">gold.rebalancing_priority</p><p>uma linha por estação, com capacidade e ranking</p><span>2.023 estações com viagens</span></div>
+        </div>
+        <p>O GitHub Actions roda o pipeline completo com um mês de dados a cada alteração no código. Os dados brutos não ficam no repositório: a licença permite análise e publicação de estudos, mas não a redistribuição dos arquivos.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="qualidade">
+      <p class="mono numero">02</p>
+      <div class="passo-corpo">
+        <h2>Problemas encontrados nos dados</h2>
+        <ul>
+          <li><strong>Arquivo com nome errado.</strong> O zip de janeiro de 2026 traz um arquivo chamado <code>202501-divvy-tripdata.csv</code>, mas as viagens são de janeiro de 2026. A ingestão não confia no nome interno e registra os dois.</li>
+          <li><strong>Viagens repetidas entre meses.</strong> 35 viagens que cruzaram a meia-noite de 30 de abril aparecem nos arquivos de abril e de maio. Fica uma cópia.</li>
+          <li><strong>Mudança de formato.</strong> O <code>ride_id</code> era hexadecimal com 16 caracteres até setembro de 2026 e passou a ser numérico em outubro.</li>
+          <li><strong>Aspas dentro de nomes.</strong> Estações como <code>Public Rack - Senka "Edward Duke" Park</code> quebram uma leitura de CSV sem regras explícitas de aspas.</li>
+          <li><strong>Viagens marcadas, não apagadas.</strong> 159.006 com menos de 60 segundos (falsa partida ou troca de bicicleta), 5.128 com mais de 24 horas, 29 com duração negativa e 13 de uma estação de teste. As 6.130.112 restantes (97,4%) entram na análise.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="container passo" id="queda">
+      <p class="mono numero">03</p>
+      <div class="passo-corpo">
+        <h2>O saldo do fim do dia engana</h2>
+        <p>A forma mais simples de medir desequilíbrio é comparar chegadas e saídas no dia. Só que uma estação pode perder 14 bicicletas até a tarde e recuperar quase tudo à noite, e quem chegou no meio do dia pode ter encontrado a estação vazia. Por isso somei o fluxo hora a hora e guardei o ponto mais baixo de cada dia.</p>
+        <p>Das 424 estações movimentadas, 127 (30%) ficam 5 ou mais bicicletas abaixo do estoque da manhã num dia médio. Dessas, 110 têm saldo diário entre −2 e +2: um relatório de saldo diário as marcaria como equilibradas.</p>
+        <div class="grafico">
+          <div class="area-grafico" id="queda-grafico"></div>
+          <div class="legenda-grafico"><span><i class="chave campinas"></i>Ponto mais baixo do dia</span><span><i class="chave global"></i>Saldo no fim do dia</span></div>
+        </div>
+        <p class="legenda">Média por dia, em bicicletas, em relação ao estoque da manhã. As 12 estações movimentadas com a maior queda.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="capacidade">
+      <p class="mono numero">04</p>
+      <div class="passo-corpo">
+        <h2>O tamanho da estação importa mais do que o tamanho da queda</h2>
+        <p>Quando a diferença entre o ponto mais alto e o mais baixo do dia passa do número de vagas, nenhum estoque inicial resolve: em algum momento a estação fica vazia ou cheia. Isso aconteceu em 2.949 de 153.300 dias-estação (1,9%), mas não de forma espalhada. Dezesseis estações passam do limite em 10% ou mais dos dias, e as piores têm só 7 vagas.</p>
+        <div class="tabela-dados"><div>
+          <table>
+            <thead><tr><th>Estação</th><th>Vagas</th><th>Variação média no dia</th><th>Dias acima da capacidade</th></tr></thead>
+            <tbody id="tabela-capacidade"></tbody>
+          </table>
+        </div></div>
+        <p>Para essas estações, ampliar o número de vagas pode custar menos do que mandar um caminhão quase todo dia. Indiana Ave &amp; Roosevelt Rd, a de maior queda, tem 39 vagas e passou do limite em 0,5% dos dias.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="loop">
+      <p class="mono numero">05</p>
+      <div class="passo-corpo">
+        <h2>O Loop funciona como um pêndulo</h2>
+        <p>Na área de escritórios, o padrão de dias úteis é claro. Somando cinco estações do Loop, entram até 39,6 bicicletas por hora às 7h e saem até 29,3 por hora às 16h. Isso define a janela da reposição: retirar o excesso no fim da manhã e devolver antes do pico da tarde.</p>
+        <div class="grafico">
+          <div class="area-grafico" id="pendulo"></div>
+          <div class="legenda-grafico"><span><i class="chave campinas"></i>Chegam mais do que saem</span><span><i class="chave global"></i>Saem mais do que chegam</span></div>
+        </div>
+        <p class="legenda">Chegadas menos saídas por hora, média de dias úteis. Franklin St &amp; Monroe St, Wells St &amp; Madison St, LaSalle St &amp; Jackson Blvd, Franklin St &amp; Jackson Blvd e Dearborn St &amp; Madison St.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="demanda">
+      <p class="mono numero">06</p>
+      <div class="passo-corpo">
+        <h2>Contexto da demanda</h2>
+        <p>A demanda varia muito com a estação do ano: o pico de julho e agosto é mais de seis vezes o de janeiro. 64,7% das viagens válidas foram de membros e 71,4% de bicicleta elétrica. 32,5% não têm estação em uma das pontas, porque a bicicleta elétrica pode ser presa em suportes públicos.</p>
+        <div class="grafico">
+          <div class="area-grafico" id="mensal"></div>
+        </div>
+        <p class="legenda">Viagens válidas por mês.</p>
+      </div>
+    </section>
+
+    <section class="container passo" id="limitacoes">
+      <p class="mono numero">07</p>
+      <div class="passo-corpo">
+        <h2>Limitações e próximos passos</h2>
+        <ul>
+          <li>A capacidade vem de um retrato atual do feed GBFS (dezembro de 2026). Uma estação que mudou de tamanho durante o ano pode aparecer distorcida.</li>
+          <li>A reposição que a operação já faz não aparece nos dados. O resultado mostra a necessidade de reposição, não o estoque real de cada hora.</li>
+          <li>Um modelo de previsão por estação e hora permitiria planejar a rota do dia seguinte.</li>
+          <li>A camada gold já entrega tabelas prontas para qualquer ferramenta de BI, como Tableau, Power BI ou Looker.</li>
+          <li>Já tinha feito projetos parecidos na nuvem (Azure Synapse, Azure Databricks e um lakehouse com Apache Iceberg na AWS). Aqui usei uma stack local e aberta, que qualquer pessoa reproduz sem conta de nuvem.</li>
+        </ul>
+        <h3>Referências</h3>
+        <ul class="referencias">
+          <li>Divvy, dados de viagens. <a href="https://divvybikes.com/system-data">divvybikes.com/system-data</a>, sob a <a href="https://divvybikes.com/data-license-agreement">Divvy Data License Agreement</a>.</li>
+          <li>Feed GBFS de estações de Chicago (capacidade).</li>
+          <li>dbt e DuckDB, documentação oficial. <a href="https://docs.getdbt.com">docs.getdbt.com</a> · <a href="https://duckdb.org/docs/">duckdb.org/docs</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container rodape">
+    <p>Lucas Vieira · <a href="https://lucasvieira.tech">lucasvieira.tech</a> · <a href="https://github.com/lucasnvieira/chicago-bikeshare-pipeline">código-fonte</a> · sem vínculo com a Divvy, a Lyft ou a cidade de Chicago</p>
+    <p>Usei o Claude Code como ferramenta para escrever o código e revisar o texto. Eu defini o tema e a pergunta, orientei o trabalho e revisei os resultados.</p>
+  </footer>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
