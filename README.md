@@ -4,7 +4,7 @@
 
 Pipeline de dados com 12 meses de viagens públicas do sistema de bicicletas compartilhadas de Chicago (novembro de 2025 a outubro de 2026, 6,29 milhões de linhas). Python baixa os arquivos, DuckDB guarda as camadas, dbt transforma e testa, e o GitHub Actions roda tudo a cada alteração.
 
-[Relatório com os resultados](https://lucasnvieira.github.io/chicago-bikeshare-pipeline/) · [English below](#english)
+[Relatório com os resultados](https://lucasnvieira.github.io/chicago-bikeshare-pipeline/) · [Painel no Tableau Public](https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing) · [English below](#english)
 
 ## O que encontrei
 
@@ -24,6 +24,8 @@ arquivos mensais (S3 público) + feed GBFS de estações → ingest.py → bronz
     → gold (fluxo por estação e hora, saldo diário, ranking de rebalanceamento)
     → testes de qualidade → relatório (app/) e exportação para BI
 ```
+
+O painel no Tableau Public usa duas tabelas agregadas geradas por `analysis/export_tableau.py` (uma linha por estação e uma por estação, tipo de dia e hora). Nenhuma viagem individual sai do pipeline, e o download dos dados no painel está desligado.
 
 | Camada | Modelo | O que faz |
 |---|---|---|
@@ -96,6 +98,6 @@ A data pipeline over 12 months of public trips from Chicago's bike-share system 
 - **Station size matters more than the size of the dip.** Joined with dock capacity (GBFS feed), on 2,949 of 153,300 station-days (1.9%) the gap between the day's highest and lowest point was larger than the number of docks, so no starting stock could avoid an empty or full station. This concentrates in 16 stations that go over the limit on 10% or more of days. The worst is Ogden Ave & Chicago Ave, with 7 docks, on 67.1% of days.
 - **The Loop works like a pendulum.** On weekdays, five office-area stations gain up to 39.6 bikes per hour at 7 a.m. and lose up to 29.3 per hour at 4 p.m.
 
-**Stack:** Python, DuckDB, dbt (30 data tests), Parquet, GitHub Actions, HTML/SVG. **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
+**Stack:** Python, DuckDB, dbt (30 data tests), Parquet, GitHub Actions, HTML/SVG, Tableau. **Interactive dashboard:** [Tableau Public](https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing). **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
 
 **AI use:** I used Claude Code (Anthropic) as a tool in this project, to write the code and review the text. I set the topic and the question, guided the work and reviewed the results.

@@ -26,6 +26,7 @@
       <nav>
         <a href="https://github.com/lucasnvieira/chicago-bikeshare-pipeline">GitHub</a>
         <a href="https://github.com/lucasnvieira/chicago-bikeshare-pipeline/tree/main/dbt/models">Modelos dbt</a>
+        <a href="https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing">Painel no Tableau</a>
         <button class="tema" type="button" aria-label="Alternar tema claro e escuro">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
         </button>
@@ -140,7 +141,7 @@
           <li>A capacidade vem de um retrato atual do feed GBFS (dezembro de 2026). Uma estação que mudou de tamanho durante o ano pode aparecer distorcida.</li>
           <li>A reposição que a operação já faz não aparece nos dados. O resultado mostra a necessidade de reposição, não o estoque real de cada hora.</li>
           <li>Um modelo de previsão por estação e hora permitiria planejar a rota do dia seguinte.</li>
-          <li>A camada gold já entrega tabelas prontas para qualquer ferramenta de BI, como Tableau, Power BI ou Looker.</li>
+          <li>Para explorar estação por estação, montei um <a href="https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing">painel interativo no Tableau Public</a> com o mapa, o perfil por hora e a lista de estações acima da capacidade. Ele usa tabelas agregadas da camada gold, sem viagens individuais, e o download dos dados está desligado. O mesmo painel poderia ser reproduzido em Power BI ou Looker.</li>
           <li>Já tinha feito projetos parecidos na nuvem (Azure Synapse, Azure Databricks e um lakehouse com Apache Iceberg na AWS). Aqui usei uma stack local e aberta, que qualquer pessoa reproduz sem conta de nuvem.</li>
         </ul>
         <h3>Referências</h3>
