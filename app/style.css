@@ -103,7 +103,13 @@ strong { font-weight: 600; }
 .topo nav { display: flex; align-items: center; gap: 0.9rem; font-size: 0.9rem; }
 .topo nav a { color: var(--texto-2); text-decoration: none; }
 .topo nav a:hover { color: var(--destaque); }
-.tema { display: grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--superficie); color: var(--texto-2); cursor: pointer; }
+/* Same buttons as the top bar of lucasvieira.tech: transparent box, moon in light mode, sun in dark mode. */
+.tema { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border: 1px solid var(--borda); border-radius: var(--raio); background: transparent; color: var(--texto); cursor: pointer; }
+.icone-sol { display: none; }
+[data-theme="dark"] .icone-sol { display: block; }
+[data-theme="dark"] .icone-lua { display: none; }
+.topo nav a.tema { color: var(--texto); }
+.topo nav a.tema:hover, .tema:hover { color: var(--destaque); }
 .tema:hover { color: var(--destaque); }
 
 /* Cover */
@@ -266,7 +272,7 @@ pre, code { font-variant-ligatures: none; }
 .tile .tile-valor { margin-top: auto; }
 
 /* Language switch: same box as the theme button, with a short label. */
-.idioma { font-family: var(--fonte-mono); font-size: 0.75rem; font-weight: 500; text-decoration: none; }
+.idioma { font-family: var(--fonte-mono); font-size: 0.7rem; text-decoration: none; margin-right: -0.4rem; }
 /* On phones only the language and theme buttons stay in the bar; the links are in the footer and section 07. */
 @media (max-width: 640px) {
   .topo nav a:not(.tema) { display: none; }
