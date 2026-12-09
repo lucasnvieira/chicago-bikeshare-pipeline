@@ -61,7 +61,7 @@
       <div class="passo-corpo">
         <h2>Os dados e o pipeline</h2>
         <p>O sistema de bicicletas compartilhadas de Chicago publica um arquivo por mês com cada viagem: início, fim, estações, tipo de bicicleta e tipo de usuário. Usei os 12 meses mais recentes, de novembro de 2025 a outubro de 2026, com 6.294.451 linhas. Para a capacidade de cada estação, usei o feed oficial de estações (GBFS).</p>
-        <div class="fluxo">arquivos mensais + feed GBFS → Python (ingestão em Parquet) → DuckDB → dbt: staging → silver → gold → 30 testes → este relatório</div>
+        <div class="fluxo">arquivos mensais + feed GBFS → Python (ingestão em Parquet) → DuckDB → dbt: staging → silver → gold → 21 testes → este relatório</div>
         <div class="esquema">
           <div class="tabela-card"><p class="mono">silver.trips</p><p>uma linha por viagem, com marcação de qualidade</p><span>6.294.288 viagens na janela</span></div>
           <div class="tabela-card"><p class="mono">gold.station_daily_balance</p><p>saldo, ponto mais baixo e variação de cada estação por dia</p><span>estação × dia</span></div>
@@ -103,10 +103,10 @@
       <p class="mono numero">04</p>
       <div class="passo-corpo">
         <h2>O tamanho da estação importa mais do que o tamanho da queda</h2>
-        <p>Quando a diferença entre o ponto mais alto e o mais baixo do dia passa do número de vagas, nenhum estoque inicial resolve: em algum momento a estação fica vazia ou cheia. Isso aconteceu em 2.949 de 153.300 dias-estação (1,9%), mas não de forma espalhada. Dezesseis estações passam do limite em 10% ou mais dos dias, e as piores têm só 7 vagas.</p>
+        <p>Quando a diferença entre o ponto mais alto e o mais baixo do dia chega ao número de vagas, nenhum estoque inicial resolve: em algum momento a estação fica vazia ou cheia. Isso aconteceu em 2.949 de 153.300 dias-estação (1,9%), mas não de forma espalhada. Dezesseis estações chegam ao limite em 10% ou mais dos dias, e as piores têm só 7 vagas.</p>
         <div class="tabela-dados"><div>
           <table>
-            <thead><tr><th>Estação</th><th>Vagas</th><th>Variação média no dia</th><th>Dias acima da capacidade</th></tr></thead>
+            <thead><tr><th>Estação</th><th>Vagas</th><th>Variação média no dia</th><th>Dias no limite</th></tr></thead>
             <tbody id="tabela-capacidade"></tbody>
           </table>
         </div></div>
@@ -118,7 +118,7 @@
       <p class="mono numero">05</p>
       <div class="passo-corpo">
         <h2>O Loop funciona como um pêndulo</h2>
-        <p>Na área de escritórios, o padrão de dias úteis é claro. Somando cinco estações do Loop, entram até 39,6 bicicletas por hora às 7h e saem até 29,3 por hora às 16h. Isso define a janela da reposição: retirar o excesso no fim da manhã e devolver antes do pico da tarde.</p>
+        <p>Na área de escritórios, o padrão de dias úteis é claro. Somando cinco estações do Loop, às 7h chegam até 39,6 bicicletas por hora a mais do que saem, e às 16h saem até 29,3 a mais do que chegam. Isso define a janela da reposição: retirar o excesso no fim da manhã e devolver antes do pico da tarde.</p>
         <div class="grafico">
           <div class="area-grafico" id="pendulo"></div>
           <div class="legenda-grafico"><span><i class="chave campinas"></i>Chegam mais do que saem</span><span><i class="chave global"></i>Saem mais do que chegam</span></div>
@@ -147,7 +147,7 @@
           <li>A capacidade vem de um retrato atual do feed GBFS (dezembro de 2026). Uma estação que mudou de tamanho durante o ano pode aparecer distorcida.</li>
           <li>A reposição que a operação já faz não aparece nos dados. O resultado mostra a necessidade de reposição, não o estoque real de cada hora.</li>
           <li>Um modelo de previsão por estação e hora permitiria planejar a rota do dia seguinte.</li>
-          <li>Para explorar estação por estação, montei um <a href="https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing">painel interativo no Tableau Public</a> com o mapa, o perfil por hora e a lista de estações acima da capacidade. Ele usa tabelas agregadas da camada gold, sem viagens individuais, e o download dos dados está desligado. O mesmo painel poderia ser reproduzido em Power BI ou Looker.</li>
+          <li>Para explorar estação por estação, montei um <a href="https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing">painel interativo no Tableau Public</a> com o mapa, o perfil por hora e a lista de estações que chegam ao limite. Ele usa tabelas agregadas da camada gold, sem viagens individuais, e o download dos dados está desligado. O mesmo painel poderia ser reproduzido em Power BI ou Looker.</li>
           <li>Já tinha feito projetos parecidos na nuvem (Azure Synapse, Azure Databricks e um lakehouse com Apache Iceberg na AWS). Aqui usei uma stack local e aberta, que qualquer pessoa reproduz sem conta de nuvem.</li>
         </ul>
         <h3>Referências</h3>

@@ -10,8 +10,8 @@ Pipeline de dados com 12 meses de viagens públicas do sistema de bicicletas com
 
 - **O saldo do fim do dia engana.** Das 424 estações movimentadas (10 ou mais saídas por dia), 127 (30%) ficam com 5 ou mais bicicletas a menos do que tinham de manhã em algum momento de um dia médio. Em 110 delas o saldo diário fica entre -2 e +2, ou seja, um relatório de saldo diário as marcaria como equilibradas.
 - **O pior caso é Indiana Ave & Roosevelt Rd:** termina o dia com 2,68 bicicletas a menos, mas no ponto mais baixo chega a 14,35 abaixo do estoque da manhã.
-- **O tamanho da estação importa mais do que o tamanho da queda.** Cruzando com a capacidade de cada estação (feed GBFS), em 2.949 de 153.300 dias-estação (1,9%) a diferença entre o ponto mais alto e o mais baixo do dia passou do número de vagas. Nesses dias nenhum estoque inicial evita uma estação vazia ou cheia. Isso se concentra em 16 estações, que passam do limite em 10% ou mais dos dias. A pior é Ogden Ave & Chicago Ave, com 7 vagas, em 67,1% dos dias. Para essas, ampliar a estação pode custar menos do que repor com caminhão todo dia.
-- **O Loop funciona como um pêndulo.** Em dias úteis, cinco estações da área de escritórios recebem até 39,6 bicicletas por hora às 7h e perdem até 29,3 por hora às 16h. A reposição tem hora certa: retirar bicicletas no fim da manhã e devolver antes das 15h.
+- **O tamanho da estação importa mais do que o tamanho da queda.** Cruzando com a capacidade de cada estação (feed GBFS), em 2.949 de 153.300 dias-estação (1,9%) a diferença entre o ponto mais alto e o mais baixo do dia chegou ao número de vagas. Nesses dias nenhum estoque inicial evita uma estação vazia ou cheia. Isso se concentra em 16 estações, que chegam ao limite em 10% ou mais dos dias. A pior é Ogden Ave & Chicago Ave, com 7 vagas, em 67,1% dos dias. Para essas, ampliar a estação pode custar menos do que repor com caminhão todo dia.
+- **O Loop funciona como um pêndulo.** Em dias úteis, cinco estações da área de escritórios recebem até 39,6 bicicletas por hora a mais do que saem às 7h e perdem até 29,3 por hora a mais do que chegam às 16h. A reposição tem hora certa: retirar bicicletas no fim da manhã e devolver antes das 15h.
 - **Contexto:** 71,4% das viagens válidas foram de bicicleta elétrica, 32,5% não têm estação em uma das pontas (bicicleta presa em suporte público) e 64,7% foram de membros.
 
 Todos os números saem de [`analysis/numbers.md`](analysis/numbers.md), gerado pelo próprio pipeline.
@@ -51,11 +51,11 @@ O painel no Tableau Public usa duas tabelas agregadas geradas por `analysis/expo
 
 ## Testes de qualidade
 
-São 30 testes no `dbt build`: unicidade e não nulos nas chaves, valores aceitos para tipos de bicicleta, usuário e marcação de qualidade, e três testes próprios:
+São 21 testes no `dbt build`: unicidade e não nulos nas chaves, valores aceitos para tipos de bicicleta, usuário e marcação de qualidade, e três testes próprios:
 
 - reconciliação entre bronze e silver (nenhuma viagem perdida);
 - duração válida para toda viagem marcada como `ok`;
-- total de saídas na tabela de fluxo igual ao total de viagens com estação de origem.
+- totais de saídas e de chegadas na tabela de fluxo iguais aos das viagens válidas.
 
 O GitHub Actions roda o pipeline completo com um mês (janeiro de 2026) a cada push e publica o relatório da pasta `app/` no GitHub Pages.
 
@@ -97,9 +97,9 @@ A data pipeline over 12 months of public trips from Chicago's bike-share system 
 
 - **The end-of-day balance is misleading.** Of the 424 busy stations (10 or more departures a day), 127 (30%) fall 5 or more bikes below their morning stock at some point of an average day. For 110 of them, the daily net stays between -2 and +2, so a daily balance report would call them balanced.
 - **The worst case is Indiana Ave & Roosevelt Rd:** it ends the day 2.68 bikes short, but its lowest point is 14.35 below the morning stock.
-- **Station size matters more than the size of the dip.** Joined with dock capacity (GBFS feed), on 2,949 of 153,300 station-days (1.9%) the gap between the day's highest and lowest point was larger than the number of docks, so no starting stock could avoid an empty or full station. This concentrates in 16 stations that go over the limit on 10% or more of days. The worst is Ogden Ave & Chicago Ave, with 7 docks, on 67.1% of days.
-- **The Loop works like a pendulum.** On weekdays, five office-area stations gain up to 39.6 bikes per hour at 7 a.m. and lose up to 29.3 per hour at 4 p.m.
+- **Station size matters more than the size of the dip.** Joined with dock capacity (GBFS feed), on 2,949 of 153,300 station-days (1.9%) the gap between the day's highest and lowest point reached the number of docks, so no starting stock could avoid an empty or full station. This concentrates in 16 stations that reach the limit on 10% or more of days. The worst is Ogden Ave & Chicago Ave, with 7 docks, on 67.1% of days.
+- **The Loop works like a pendulum.** On weekdays, five office-area stations gain up to 39.6 more bikes per hour than leave at 7 a.m. and lose up to 29.3 more per hour than arrive at 4 p.m.
 
-**Stack:** Python, DuckDB, dbt (30 data tests), Parquet, GitHub Actions, HTML/SVG, Tableau. **Interactive dashboard:** [Tableau Public](https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing). **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
+**Stack:** Python, DuckDB, dbt (21 data tests), Parquet, GitHub Actions, HTML/SVG, Tableau. **Interactive dashboard:** [Tableau Public](https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing). **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
 
 **AI use:** I used Claude Code (Anthropic) as a tool in this project, to write the code and review the text. I set the topic and the question, guided the work and reviewed the results.
