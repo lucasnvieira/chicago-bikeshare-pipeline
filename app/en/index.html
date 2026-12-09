@@ -51,7 +51,7 @@
         <div class="tile"><p class="tile-rotulo">Trips analyzed</p><p class="tile-valor">6.13 <small>M</small></p></div>
         <div class="tile"><p class="tile-rotulo">Busy stations that dip 5+ bikes during the day</p><p class="tile-valor">30<small>%</small></p></div>
         <div class="tile"><p class="tile-rotulo">Stations too small on 10%+ of days</p><p class="tile-valor">16</p></div>
-        <div class="tile"><p class="tile-rotulo">Data quality tests in the pipeline</p><p class="tile-valor">30</p></div>
+        <div class="tile"><p class="tile-rotulo">Data quality tests in the pipeline</p><p class="tile-valor">21</p></div>
       </div>
       <p class="nota-tiles">November 2025 to October 2026. Busy station: 10 or more departures on an average day (424 stations).</p>
     </section>
@@ -61,7 +61,7 @@
       <div class="passo-corpo">
         <h2>The data and the pipeline</h2>
         <p>Chicago's bike-share system publishes one file per month with every trip: start, end, stations, bike type and rider type. I used the 12 most recent months, from November 2025 to October 2026, with 6,294,451 rows. For the capacity of each station, I used the official station feed (GBFS).</p>
-        <div class="fluxo">monthly files + GBFS feed → Python (ingestion to Parquet) → DuckDB → dbt: staging → silver → gold → 30 tests → this report</div>
+        <div class="fluxo">monthly files + GBFS feed → Python (ingestion to Parquet) → DuckDB → dbt: staging → silver → gold → 21 tests → this report</div>
         <div class="esquema">
           <div class="tabela-card"><p class="mono">silver.trips</p><p>one row per trip, with a quality flag</p><span>6,294,288 trips in the window</span></div>
           <div class="tabela-card"><p class="mono">gold.station_daily_balance</p><p>net, lowest point and swing of each station per day</p><span>station × day</span></div>
@@ -103,10 +103,10 @@
       <p class="mono numero">04</p>
       <div class="passo-corpo">
         <h2>Station size matters more than the size of the dip</h2>
-        <p>When the gap between the day's highest and lowest point is larger than the number of docks, no starting stock solves it: at some point the station is empty or full. This happened on 2,949 of 153,300 station-days (1.9%), but not evenly. Sixteen stations go over the limit on 10% or more of days, and the worst ones have only 7 docks.</p>
+        <p>When the gap between the day's highest and lowest point reaches the number of docks, no starting stock solves it: at some point the station is empty or full. This happened on 2,949 of 153,300 station-days (1.9%), but not evenly. Sixteen stations reach the limit on 10% or more of days, and the worst ones have only 7 docks.</p>
         <div class="tabela-dados"><div>
           <table>
-            <thead><tr><th>Station</th><th>Docks</th><th>Average daily swing</th><th>Days over capacity</th></tr></thead>
+            <thead><tr><th>Station</th><th>Docks</th><th>Average daily swing</th><th>Days at the limit</th></tr></thead>
             <tbody id="tabela-capacidade"></tbody>
           </table>
         </div></div>
@@ -118,7 +118,7 @@
       <p class="mono numero">05</p>
       <div class="passo-corpo">
         <h2>The Loop works like a pendulum</h2>
-        <p>In the office district, the weekday pattern is clear. Adding up five Loop stations, up to 39.6 bikes per hour arrive at 7 a.m. and up to 29.3 per hour leave at 4 p.m. This sets the rebalancing window: remove the surplus late in the morning and bring bikes back before the afternoon peak.</p>
+        <p>In the office district, the weekday pattern is clear. Adding up five Loop stations, at 7 a.m. up to 39.6 more bikes per hour arrive than leave, and at 4 p.m. up to 29.3 more leave than arrive. This sets the rebalancing window: remove the surplus late in the morning and bring bikes back before the afternoon peak.</p>
         <div class="grafico">
           <div class="area-grafico" id="pendulo"></div>
           <div class="legenda-grafico"><span><i class="chave campinas"></i>More arrivals than departures</span><span><i class="chave global"></i>More departures than arrivals</span></div>
@@ -147,7 +147,7 @@
           <li>Capacity comes from a current snapshot of the GBFS feed (December 2026). A station that changed size during the year may look distorted.</li>
           <li>The rebalancing the operator already does is not in the data. The result shows the need for rebalancing, not the real stock at each hour.</li>
           <li>A forecasting model by station and hour would allow planning the next day's route.</li>
-          <li>To explore station by station, I built an <a href="https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing">interactive dashboard on Tableau Public</a> with the map, the hourly profile and the list of stations over capacity. It uses aggregate tables from the gold layer, with no individual trips, and data download is turned off. The same dashboard could be rebuilt in Power BI or Looker.</li>
+          <li>To explore station by station, I built an <a href="https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing">interactive dashboard on Tableau Public</a> with the map, the hourly profile and the list of stations that reach the limit. It uses aggregate tables from the gold layer, with no individual trips, and data download is turned off. The same dashboard could be rebuilt in Power BI or Looker.</li>
           <li>I had done similar projects in the cloud before (Azure Synapse, Azure Databricks and an Apache Iceberg lakehouse on AWS). Here I used a local, open stack that anyone can reproduce without a cloud account.</li>
         </ul>
         <h3>References</h3>
