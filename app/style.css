@@ -277,3 +277,11 @@ pre, code { font-variant-ligatures: none; }
 @media (max-width: 640px) {
   .topo nav a:not(.tema) { display: none; }
 }
+
+/* Header links with an icon (GitHub, Tableau). On phones only the icon stays. */
+.nav-icone { display: inline-flex; align-items: center; gap: 0.35rem; }
+.nav-icone .icone-link { flex: none; }
+@media (max-width: 640px) {
+  .topo nav a.nav-icone { display: inline-flex; }
+  .nav-icone span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
