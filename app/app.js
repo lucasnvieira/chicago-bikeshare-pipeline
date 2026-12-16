@@ -38,7 +38,11 @@ function svg(tag, attrs = {}, parent) {
   return el;
 }
 
-const num = (v, digits = 1) => v.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits }).replace("-", "−");
+// A value that rounds to zero is written without a sign (data.js keeps -0.0 from small negative sums).
+const num = (v, digits = 1) => {
+  const text = v.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return /^-0([.,]0+)?$/.test(text) ? text.slice(1) : text.replace("-", "−");
+};
 const signed = (v, digits = 1) => (v > 0 ? "+" : "") + num(v, digits);
 
 function tip(el, text) {
