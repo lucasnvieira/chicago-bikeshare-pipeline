@@ -239,3 +239,18 @@ def test_perfil_por_hora_divide_pelo_numero_de_dias_uteis(armazem):
         SELECT avg_departures FROM gold.hourly_profile
         WHERE station_id = 'CHI00001' AND NOT is_weekend AND flow_hour = 8""")
     assert linha == [{"avg_departures": round(2 / uteis, 3)}]
+
+
+def test_relatorio_roda_numa_janela_sem_estacao_movimentada(armazem):
+    # Poucos dados: nenhuma estação chega a 10 saídas por dia e abril só tem viagem de membro.
+    con, _ = armazem
+    sys.path.insert(0, str(ROOT / "analysis"))
+    import build_report
+
+    dados = build_report.site_data(con)
+    assert {"month": "2026-04", "member": 1, "casual": 0} in dados["monthly"]
+    assert dados["dip"] == [] and dados["pendulum"] == []
+    linhas = build_report.summary_numbers(con).splitlines()
+    assert "- Estações movimentadas (>= 10 saídas/dia): 0" in linhas
+    assert "- Delas, caem 5 ou mais bicicletas abaixo do estoque da manhã num dia médio: 0 (n/d)" in linhas
+    assert "- Dias-estação em que a variação do dia passou da capacidade: 0 de 0 (n/d)" in linhas
