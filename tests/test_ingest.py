@@ -141,3 +141,25 @@ def test_land_stations_le_arquivo_salvo(pastas, tmp_path):
         f"SELECT short_name, capacity, snapshot_utc FROM '{ingest.STATIONS / 'station_information.parquet'}' ORDER BY 1"
     ).fetchall()
     assert linhas == [("CHI00001", 15, "2025-12-04T00:00:00+00:00"), (None, 0, "2025-12-04T00:00:00+00:00")]
+
+
+def test_apostrofo_no_nome_interno_e_nos_caminhos_nao_quebra_a_carga(pastas, monkeypatch, tmp_path):
+    # Pasta de usuário com apóstrofo (C:\\Users\\D'Avila) ou nome estranho dentro do zip baixado.
+    monkeypatch.setattr(ingest, "BRONZE", tmp_path / "D'Avila" / "bronze" / "trips")
+    monkeypatch.setattr(ingest, "STATIONS", tmp_path / "D'Avila" / "bronze" / "stations")
+    nome = "202601-divvy-tripdata (O'Hare).csv"
+    ingest.CACHE.mkdir(parents=True)
+    (ingest.CACHE / "202601-divvy-tripdata.zip").write_bytes(zip_bytes({nome: HEADER + "\n" + LINHA + "\n"}))
+    con = duckdb.connect()
+    assert ingest.land("202601", con) == 1
+    arquivo = ingest.BRONZE / "month=202601" / "trips.parquet"
+    linha = con.execute("SELECT source_zip, source_file, source_month, ride_id FROM read_parquet(?)", [str(arquivo)]).fetchone()
+    assert linha == ("202601-divvy-tripdata.zip", nome, "202601", "ABC123")
+    tipos = dict(con.execute("SELECT column_name, column_type FROM (DESCRIBE SELECT * FROM read_parquet(?))", [str(arquivo)]).fetchall())
+    assert tipos["loaded_at_utc"] == "TIMESTAMP" and tipos["source_file"] == "VARCHAR"
+
+    feed = tmp_path / "station_information.json"
+    feed.write_text(json.dumps({"last_updated": 1764806400, "data": {"stations": [
+        {"station_id": "g1", "short_name": "CHI00001", "name": "Estacao A", "capacity": 15, "lat": 41.8, "lon": -87.6},
+    ]}}), encoding="utf-8")
+    assert ingest.land_stations(str(feed), con) == 1
