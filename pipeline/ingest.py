@@ -36,6 +36,11 @@ RAW_COLUMNS = [
 ]
 
 
+def sql_path(path: Path) -> str:
+    """Quote a file path as a SQL string literal (COPY ... TO does not take a parameter)."""
+    return "'" + str(path).replace("'", "''") + "'"
+
+
 def month_range(start: str, end: str) -> list[str]:
     """Return months between start and end (inclusive) as YYYYMM strings."""
     first = datetime.strptime(start, "%Y-%m")
@@ -83,22 +88,24 @@ def land(month: str, con: duckdb.DuckDBPyConnection) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     loaded_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     types = {c: "VARCHAR" for c in RAW_COLUMNS}
+    target = out_dir / "trips.parquet"
+    # Names that come from the zip go in as parameters, never pasted into the SQL text.
     con.execute(
         f"""
         COPY (
             SELECT
                 {", ".join(RAW_COLUMNS)},
-                '{zip_path.name}'  AS source_zip,
-                '{inner_name}'     AS source_file,
-                '{month}'          AS source_month,
-                TIMESTAMP '{loaded_at[:19]}' AS loaded_at_utc
+                ?::VARCHAR    AS source_zip,
+                ?::VARCHAR    AS source_file,
+                ?::VARCHAR    AS source_month,
+                ?::TIMESTAMP  AS loaded_at_utc
             FROM read_csv(?, header = true, delim = ',', quote = '"', escape = '"', columns = {types})
-        ) TO '{out_dir / "trips.parquet"}' (FORMAT parquet, COMPRESSION zstd)
+        ) TO {sql_path(target)} (FORMAT parquet, COMPRESSION zstd)
         """,
-        [str(tmp_csv)],
+        [zip_path.name, inner_name, month, loaded_at[:19], str(tmp_csv)],
     )
     tmp_csv.unlink()
-    rows = con.execute(f"SELECT count(*) FROM '{out_dir / 'trips.parquet'}'").fetchone()[0]
+    rows = con.execute("SELECT count(*) FROM read_parquet(?)", [str(target)]).fetchone()[0]
     return rows
 
 
@@ -127,7 +134,7 @@ def land_stations(gbfs_file: str | None, con: duckdb.DuckDBPyConnection) -> int:
     ]
     STATIONS.mkdir(parents=True, exist_ok=True)
     con.execute("CREATE OR REPLACE TEMP TABLE gbfs AS SELECT * FROM (SELECT unnest(?, recursive := true))", [rows])
-    con.execute(f"COPY gbfs TO '{STATIONS / 'station_information.parquet'}' (FORMAT parquet)")
+    con.execute(f"COPY gbfs TO {sql_path(STATIONS / 'station_information.parquet')} (FORMAT parquet)")
     return len(rows)
 
 
