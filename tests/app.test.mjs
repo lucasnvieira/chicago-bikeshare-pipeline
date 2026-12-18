@@ -104,3 +104,14 @@ test("o botão de tema alterna e guarda a escolha", () => {
   botao.ouvintes.click[0]();
   assert.equal(html.dataset.theme, "light");
 });
+
+test("saldo que arredonda para zero aparece sem sinal", () => {
+  const { ctx, blocos } = renderiza("pt-BR");
+  const dicas = titulos(blocos.pendulo);
+  assert.equal(dicas[0], "0h: 0,4 chegadas, 0,4 saídas, saldo 0,0 por hora");
+  assert.equal(dicas[2], "2h: 0,1 chegadas, 0,1 saídas, saldo 0,0 por hora");
+  assert.equal(vm.runInContext("signed(-0.04)", ctx), "0,0");
+  assert.equal(vm.runInContext("signed(-0.06)", ctx), "−0,1");
+  assert.equal(vm.runInContext("num(-14.35, 2)", ctx), "−14,35");
+  assert.equal(titulos(renderiza("en").blocos.pendulo)[0], "0:00: 0.4 arrivals, 0.4 departures, net 0.0 per hour");
+});
