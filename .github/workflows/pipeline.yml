@@ -8,6 +8,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# The job only reads the code and public data: keep the token read-only.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
