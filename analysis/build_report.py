@@ -25,6 +25,10 @@ LOOP_STATIONS = [
     "Franklin St & Monroe St", "Wells St & Madison St", "LaSalle St & Jackson Blvd",
     "Franklin St & Jackson Blvd", "Dearborn St & Madison St",
 ]
+# Average daily swing, rounded once from the daily values. The gold column is already rounded to 2 decimals,
+# and rounding it again to 1 can move the last digit (12.148 -> 12.15 -> 12.2).
+SWING = """round((SELECT avg(b.daily_swing) FROM gold.station_daily_balance AS b
+                   WHERE b.station_id = r.station_id), 1)"""
 
 
 def site_data(con: duckdb.DuckDBPyConnection) -> dict:
@@ -41,7 +45,7 @@ def site_data(con: duckdb.DuckDBPyConnection) -> dict:
         WHERE avg_daily_departures >= {BUSY_DEPARTURES} ORDER BY avg_lowest_running_net LIMIT 12"""
     )
     capacity = rows(
-        f"""SELECT station_name, capacity, avg_daily_swing, share_days_swing_over_capacity FROM gold.rebalancing_priority
+        f"""SELECT station_name, capacity, {SWING}, share_days_swing_over_capacity FROM gold.rebalancing_priority AS r
         WHERE avg_daily_departures >= {BUSY_DEPARTURES} ORDER BY share_days_swing_over_capacity DESC LIMIT 8"""
     )
     monthly = rows(
@@ -65,6 +69,7 @@ def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
     dup = bronze_rows - one("SELECT count(DISTINCT ride_id) FROM staging.stg_trips")[0]
     flags = con.execute("SELECT quality_flag, count(*) FROM silver.trips GROUP BY 1 ORDER BY 2 DESC").fetchall()
     stations, multi = one("SELECT count(*), count(*) FILTER (WHERE name_variants > 1) FROM silver.stations")
+    ranked, = one("SELECT count(*) FROM gold.rebalancing_priority")
     busy, dip5 = one(
         f"""SELECT count(*), count(*) FILTER (WHERE avg_lowest_running_net <= -5)
         FROM gold.rebalancing_priority WHERE avg_daily_departures >= {BUSY_DEPARTURES}"""
@@ -88,7 +93,8 @@ def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
         [LOOP_STATIONS],
     ).fetchone()
     top = con.execute(
-        f"""SELECT station_name, avg_daily_net, avg_lowest_running_net FROM gold.rebalancing_priority
+        f"""SELECT station_name, avg_daily_net, avg_lowest_running_net, capacity, share_days_swing_over_capacity
+        FROM gold.rebalancing_priority
         WHERE avg_daily_departures >= {BUSY_DEPARTURES} ORDER BY avg_lowest_running_net LIMIT 3"""
     ).fetchall()
     with_cap, swing_days, all_days, swing_st, st10 = one(
@@ -105,10 +111,15 @@ def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
     )
     snapshot, = one("SELECT max(capacity_snapshot_utc) FROM silver.station_capacity")
     swing_top = con.execute(
-        f"""SELECT station_name, capacity, avg_daily_swing, share_days_swing_over_capacity
-        FROM gold.rebalancing_priority WHERE avg_daily_departures >= {BUSY_DEPARTURES}
+        f"""SELECT station_name, capacity, {SWING}, share_days_swing_over_capacity
+        FROM gold.rebalancing_priority AS r WHERE avg_daily_departures >= {BUSY_DEPARTURES}
         ORDER BY share_days_swing_over_capacity DESC LIMIT 5"""
     ).fetchall()
+    deepest = []
+    if top:
+        name, _, _, cap, share = top[0]
+        deepest = [f"- A de maior queda, {name}, não tem capacidade no GBFS" if cap is None else
+                   f"- A de maior queda, {name}, tem {cap} vagas; a variação do dia passou da capacidade em {share:.1%} dos dias"]
     lines = [
         "# Números do relatório (gerado por analysis/build_report.py)", "",
         f"- Linhas na camada bronze: {bronze_rows:,}",
@@ -116,6 +127,7 @@ def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
         f"- Viagens na janela (prata): {total:,}; válidas: {ok:,} ({ok/total:.1%})",
         *[f"  - {flag}: {n:,}" for flag, n in flags],
         f"- Estações: {stations:,}; com mais de um nome: {multi}",
+        f"- Estações com viagens válidas (gold.rebalancing_priority): {ranked:,}",
         f"- Viagens de bicicleta elétrica: {ebike:.1%}; sem estação em uma das pontas: {dockless:.1%}",
         f"- Viagens de membros: {member:.1%}",
         f"- Estações movimentadas (>= {BUSY_DEPARTURES} saídas/dia): {busy}",
@@ -128,7 +140,8 @@ def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
         "- Estações com mais dias acima da capacidade:",
         *[f"  - {n}: {c} vagas, variação média {sw:.1f}, {p:.1%} dos dias" for n, c, sw, p in swing_top],
         "- Maiores quedas no meio do dia:",
-        *[f"  - {name}: saldo diário {net:+.2f}, ponto mais baixo {low:+.2f}" for name, net, low in top],
+        *[f"  - {name}: saldo diário {net:+.2f}, ponto mais baixo {low:+.2f}" for name, net, low, _, _ in top],
+        *deepest,
     ]
     return "\n".join(lines) + "\n"
 
