@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import duckdb
@@ -48,15 +49,15 @@ CREATE TABLE silver.station_capacity AS
 SELECT TIMESTAMP '2026-12-04 05:00:00' AS capacity_snapshot_utc;
 
 -- S1 e S2 são do Loop. S3 tem a maior queda, mas poucas saídas. S4 não tem capacidade no GBFS.
--- Tipos como os do dbt: médias em DOUBLE e capacidade inteira.
+-- Tipos como os do dbt: médias em DOUBLE e capacidade inteira. A variação média é a dos dias abaixo.
 CREATE TABLE gold.rebalancing_priority (
     station_id VARCHAR, station_name VARCHAR, avg_daily_departures DOUBLE, avg_daily_net DOUBLE,
     avg_lowest_running_net DOUBLE, capacity BIGINT, avg_daily_swing DOUBLE, share_days_swing_over_capacity DOUBLE);
 INSERT INTO gold.rebalancing_priority VALUES
-    ('S1', '{LOOP_1}',            20.0, -1.0, -8.0, 15,   12.0, 0.30),
-    ('S2', '{LOOP_2}',            12.0,  3.0, -2.0, 7,     9.0, 0.50),
-    ('S3', 'Estacao Calma',        3.0,  0.5, -9.0, 20,    2.0, 0.00),
-    ('S4', 'Estacao Sem Vagas',   10.0, -2.5, -5.0, NULL,  6.0, 0.00);
+    ('S1', '{LOOP_1}',            20.0, -1.0, -8.0, 15,   13.0, 0.30),
+    ('S2', '{LOOP_2}',            12.0,  3.0, -2.0, 7,     5.0, 0.50),
+    ('S3', 'Estacao Calma',        3.0,  0.5, -9.0, 20,  100.0, 0.00),
+    ('S4', 'Estacao Sem Vagas',   10.0, -2.5, -5.0, NULL,  9.0, 0.00);
 
 -- Variação de cada dia: S1 passa das 15 vagas em 1 de 2 dias; S2 chega às 7 vagas em 1 de 2 dias.
 CREATE TABLE gold.station_daily_balance AS
@@ -96,6 +97,7 @@ def test_numeros_do_relatorio(armazem):
         "- Duplicatas exatas entre arquivos mensais: 1",
         "- Viagens na janela (prata): 7; válidas: 4 (57.1%)",
         "- Estações: 3; com mais de um nome: 1",
+        "- Estações com viagens válidas (gold.rebalancing_priority): 4",
         "- Viagens de bicicleta elétrica: 75.0%; sem estação em uma das pontas: 25.0%",
         "- Viagens de membros: 75.0%",
         "- Estações movimentadas (>= 10 saídas/dia): 3",  # o corte inclui a estação com 10 saídas
@@ -112,8 +114,8 @@ def test_numeros_do_relatorio(armazem):
     assert linhas[i + 1:i + 4] == ["  - ok: 4", "  - too_short: 2", "  - too_long: 1"]
     i = linhas.index("- Estações com mais dias acima da capacidade:")
     assert linhas[i + 1:i + 3] == [
-        f"  - {LOOP_2}: 7 vagas, variação média 9.0, 50.0% dos dias",
-        f"  - {LOOP_1}: 15 vagas, variação média 12.0, 30.0% dos dias",
+        f"  - {LOOP_2}: 7 vagas, variação média 5.0, 50.0% dos dias",
+        f"  - {LOOP_1}: 15 vagas, variação média 13.0, 30.0% dos dias",
     ]
     # Maiores quedas: só estações movimentadas (a S3 cai mais, mas fica de fora).
     i = linhas.index("- Maiores quedas no meio do dia:")
@@ -121,7 +123,24 @@ def test_numeros_do_relatorio(armazem):
         f"  - {LOOP_1}: saldo diário -1.00, ponto mais baixo -8.00",
         "  - Estacao Sem Vagas: saldo diário -2.50, ponto mais baixo -5.00",
         f"  - {LOOP_2}: saldo diário +3.00, ponto mais baixo -2.00",
+        f"- A de maior queda, {LOOP_1}, tem 15 vagas; a variação do dia passou da capacidade em 30.0% dos dias",
     ]
+
+
+def test_variacao_media_arredonda_uma_vez(tmp_path):
+    # 11 dias com média exata 93/11 = 8,4545. O dbt guarda 8.45 (2 casas); arredondar esse valor de novo
+    # dava 8.4 no numbers.md e 8,5 na página. As duas saídas partem agora do valor exato.
+    caminho = tmp_path / "warehouse.duckdb"
+    with duckdb.connect(str(caminho)) as con:
+        con.execute(TABELAS)
+        con.execute("DELETE FROM gold.station_daily_balance WHERE station_id = 'S2'")
+        con.execute("INSERT INTO gold.station_daily_balance SELECT 'S2', unnest([8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 13])")
+        con.execute("UPDATE gold.rebalancing_priority SET avg_daily_swing = 8.45 WHERE station_id = 'S2'")
+    with duckdb.connect(str(caminho), read_only=True) as con:
+        tabela = {c["station"]: c["swing"] for c in build_report.site_data(con)["capacity"]}
+        linhas = build_report.summary_numbers(con).splitlines()
+    assert tabela[LOOP_2] == 8.5
+    assert f"  - {LOOP_2}: 7 vagas, variação média 8.5, 50.0% dos dias" in linhas
 
 
 def test_dados_dos_graficos(armazem):
@@ -191,6 +210,9 @@ def numeros_publicados() -> dict[str, str]:
     n["dias_limite"], n["dias"], n["dias_pct"] = achar(r"capacidade: ([\d,]+) de ([\d,]+) \(([\d.]+)%\)")
     n["estacoes10"], = achar(r"com 10% ou mais dos dias: (\d+)")
     n["pior_saldo"], n["pior_baixo"] = achar(r"Indiana Ave & Roosevelt Rd: saldo diário -([\d.]+), ponto mais baixo -([\d.]+)")
+    n["com_viagens"], = achar(r"Estações com viagens válidas \(gold\.rebalancing_priority\): ([\d,]+)")
+    n["pior_vagas"], n["pior_limite"] = achar(
+        r"Indiana Ave & Roosevelt Rd, tem (\d+) vagas; a variação do dia passou da capacidade em ([\d.]+)% dos dias")
     return n
 
 
@@ -228,9 +250,25 @@ def test_readme_e_paginas_citam_os_numeros_do_numbers_md():
         assert trecho in readme_en, trecho
     for trecho in [f"{n['movimentadas']} estações", f"{n['caem5']} ({n['caem5_pct']}%)", pt(n["ok"]),
                    f"{pt(n['dias_limite'])} de {pt(n['dias'])} dias-estação ({pt(n['dias_pct'])}%)",
-                   f"até {pt(n['pico_entrada'])} bicicletas", f"{pt(n['membros'])}% das viagens válidas"]:
+                   f"até {pt(n['pico_entrada'])} bicicletas", f"{pt(n['membros'])}% das viagens válidas",
+                   f"{pt(n['com_viagens'])} estações com viagens",
+                   f"tem {n['pior_vagas']} vagas e passou do limite em {pt(n['pior_limite'])}% dos dias"]:
         assert trecho in pagina_pt, trecho
     for trecho in [f"{n['movimentadas']} stations", f"{n['caem5']} ({n['caem5_pct']}%)", n["ok"],
                    f"{n['dias_limite']} of {n['dias']} station-days ({n['dias_pct']}%)",
-                   f"up to {n['pico_entrada']} more bikes"]:
+                   f"up to {n['pico_entrada']} more bikes", f"{n['com_viagens']} stations with trips",
+                   f"has {n['pior_vagas']} docks and went over the limit on {n['pior_limite']}% of days"]:
         assert trecho in pagina_en, trecho
+
+
+def test_tabela_de_capacidade_da_pagina_bate_com_o_numbers_md():
+    """A tabela da página sai do data.js, e o navegador arredonda para 1 casa como abaixo (8.45 vira 8,5)."""
+    na_pagina = lambda v: str(Decimal(repr(v)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))  # noqa: E731
+    texto = (ROOT / "analysis" / "numbers.md").read_text(encoding="utf-8")
+    linhas = re.findall(r"  - (.+): (\d+) vagas, variação média ([\d.]+), ([\d.]+)% dos dias", texto)
+    js = (ROOT / "app" / "data.js").read_text(encoding="utf-8").splitlines()[1]
+    tabela = {c["station"]: c for c in json.loads(js[len("window.BIKES = "):-1])["capacity"]}
+    assert len(linhas) == 5
+    for nome, vagas, variacao, dias in linhas:
+        c = tabela[nome]
+        assert (str(c["capacity"]), na_pagina(c["swing"]), na_pagina(c["share"] * 100)) == (vagas, variacao, dias), nome

@@ -9,6 +9,7 @@
   - negative_duration: 29
   - test_station: 13
 - Estações: 2,030; com mais de um nome: 55
+- Estações com viagens válidas (gold.rebalancing_priority): 2,023
 - Viagens de bicicleta elétrica: 71.4%; sem estação em uma das pontas: 32.5%
 - Viagens de membros: 64.7%
 - Estações movimentadas (>= 10 saídas/dia): 424
@@ -19,7 +20,7 @@
 - Dias-estação em que a variação do dia passou da capacidade: 2,949 de 153,300 (1.9%)
 - Estações com pelo menos um desses dias: 270; com 10% ou mais dos dias: 16
 - Estações com mais dias acima da capacidade:
-  - Ogden Ave & Chicago Ave: 7 vagas, variação média 8.4, 67.1% dos dias
+  - Ogden Ave & Chicago Ave: 7 vagas, variação média 8.5, 67.1% dos dias
   - Spaulding Ave & Armitage Ave: 7 vagas, variação média 6.0, 42.5% dos dias
   - Throop St & Taylor St: 7 vagas, variação média 6.0, 41.6% dos dias
   - Franklin St & Adams St: 15 vagas, variação média 11.5, 31.8% dos dias
@@ -28,3 +29,4 @@
   - Indiana Ave & Roosevelt Rd: saldo diário -2.68, ponto mais baixo -14.35
   - Clark St & Elm St: saldo diário -2.54, ponto mais baixo -14.18
   - New St & Illinois St: saldo diário -1.22, ponto mais baixo -11.15
+- A de maior queda, Indiana Ave & Roosevelt Rd, tem 39 vagas; a variação do dia passou da capacidade em 0.5% dos dias
