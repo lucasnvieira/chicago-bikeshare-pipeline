@@ -57,8 +57,18 @@ def site_data(con: duckdb.DuckDBPyConnection) -> dict:
         "pendulum": [{"hour": h, "arrivals": a, "departures": d, "net": n} for h, a, d, n in pendulum],
         "dip": [{"station": s, "net": n, "low": l, "capacity": c} for s, n, l, c in dip],
         "capacity": [{"station": s, "capacity": c, "swing": w, "share": p} for s, c, w, p in capacity],
-        "monthly": [{"month": m, "member": int(a), "casual": int(b)} for m, a, b in monthly],
+        "monthly": [{"month": m, "member": int(a or 0), "casual": int(b or 0)} for m, a, b in monthly],
     }
+
+
+def ratio(part, whole):
+    """part / whole, or None when there is nothing to divide by (a short window can have no busy station)."""
+    return part / whole if whole else None
+
+
+def fmt(value, spec: str) -> str:
+    """Format a number or a date, or write "n/d" when the window left nothing to compute."""
+    return "n/d" if value is None else format(value, spec)
 
 
 def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
@@ -124,18 +134,18 @@ def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
         "# Números do relatório (gerado por analysis/build_report.py)", "",
         f"- Linhas na camada bronze: {bronze_rows:,}",
         f"- Duplicatas exatas entre arquivos mensais: {dup}",
-        f"- Viagens na janela (prata): {total:,}; válidas: {ok:,} ({ok/total:.1%})",
+        f"- Viagens na janela (prata): {total:,}; válidas: {ok:,} ({fmt(ratio(ok, total), '.1%')})",
         *[f"  - {flag}: {n:,}" for flag, n in flags],
         f"- Estações: {stations:,}; com mais de um nome: {multi}",
         f"- Estações com viagens válidas (gold.rebalancing_priority): {ranked:,}",
-        f"- Viagens de bicicleta elétrica: {ebike:.1%}; sem estação em uma das pontas: {dockless:.1%}",
-        f"- Viagens de membros: {member:.1%}",
+        f"- Viagens de bicicleta elétrica: {fmt(ebike, '.1%')}; sem estação em uma das pontas: {fmt(dockless, '.1%')}",
+        f"- Viagens de membros: {fmt(member, '.1%')}",
         f"- Estações movimentadas (>= {BUSY_DEPARTURES} saídas/dia): {busy}",
-        f"- Delas, caem 5 ou mais bicicletas abaixo do estoque da manhã num dia médio: {dip5} ({dip5/busy:.0%})",
+        f"- Delas, caem 5 ou mais bicicletas abaixo do estoque da manhã num dia médio: {dip5} ({fmt(ratio(dip5, busy), '.0%')})",
         f"- Dessas {dip5}, com saldo diário entre -2 e +2: {dip5_balanced}",
-        f"- Loop (5 estações), dias úteis: pico de entrada {peak_in:+.1f}/h, pico de saída {peak_out:+.1f}/h",
-        f"- Capacidade (GBFS, retrato de {snapshot:%Y-%m-%d}): {with_cap} das {busy} estações movimentadas",
-        f"- Dias-estação em que a variação do dia passou da capacidade: {swing_days:,} de {all_days:,} ({swing_days/all_days:.1%})",
+        f"- Loop (5 estações), dias úteis: pico de entrada {fmt(peak_in, '+.1f')}/h, pico de saída {fmt(peak_out, '+.1f')}/h",
+        f"- Capacidade (GBFS, retrato de {fmt(snapshot, '%Y-%m-%d')}): {with_cap} das {busy} estações movimentadas",
+        f"- Dias-estação em que a variação do dia passou da capacidade: {swing_days:,} de {all_days:,} ({fmt(ratio(swing_days, all_days), '.1%')})",
         f"- Estações com pelo menos um desses dias: {swing_st}; com 10% ou mais dos dias: {st10}",
         "- Estações com mais dias acima da capacidade:",
         *[f"  - {n}: {c} vagas, variação média {sw:.1f}, {p:.1%} dos dias" for n, c, sw, p in swing_top],

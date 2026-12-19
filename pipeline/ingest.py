@@ -55,12 +55,15 @@ def month_range(start: str, end: str) -> list[str]:
 
 
 def download(month: str) -> Path:
-    """Download one monthly zip into the local cache, unless it is already there."""
+    """Download one monthly zip into the local cache, unless a valid copy is already there."""
     CACHE.mkdir(parents=True, exist_ok=True)
     target = CACHE / f"{month}-divvy-tripdata.zip"
-    if not target.exists():
+    if not zipfile.is_zipfile(target):  # missing, or cut short by an earlier run
+        # Write under a temporary name first, so an interrupted write never looks like a cached zip.
+        partial = target.with_name(target.name + ".part")
         with urlopen(BASE_URL.format(month=month), timeout=300) as response:
-            target.write_bytes(response.read())
+            partial.write_bytes(response.read())
+        partial.replace(target)
     return target
 
 

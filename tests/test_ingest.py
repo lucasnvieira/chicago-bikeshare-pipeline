@@ -100,6 +100,32 @@ def test_download_baixa_e_grava_no_cache(pastas, monkeypatch):
     assert caminho.read_bytes() == conteudo
 
 
+def test_download_baixa_de_novo_se_o_zip_do_cache_estiver_quebrado(pastas, monkeypatch):
+    conteudo = zip_bytes({"202601-divvy-tripdata.csv": HEADER + "\n"})
+    ingest.CACHE.mkdir(parents=True)
+    cache = ingest.CACHE / "202601-divvy-tripdata.zip"
+    cache.write_bytes(conteudo[: len(conteudo) // 2])  # sobra de uma execução interrompida
+    monkeypatch.setattr(ingest, "urlopen", lambda url, timeout: FakeResponse(conteudo))
+    assert ingest.download("202601") == cache
+    assert ingest.extract_csv(cache) == ("202601-divvy-tripdata.csv", (HEADER + "\n").encode())
+
+
+def test_gravacao_interrompida_nao_deixa_zip_quebrado_no_cache(pastas, monkeypatch):
+    conteudo = zip_bytes({"202601-divvy-tripdata.csv": HEADER + "\n"})
+    monkeypatch.setattr(ingest, "urlopen", lambda url, timeout: FakeResponse(conteudo))
+    gravar = Path.write_bytes
+
+    def disco_cheio(caminho, dados):
+        gravar(caminho, dados[: len(dados) // 2])
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(Path, "write_bytes", disco_cheio)
+    with pytest.raises(OSError):
+        ingest.download("202601")
+    monkeypatch.setattr(Path, "write_bytes", gravar)
+    assert not (ingest.CACHE / "202601-divvy-tripdata.zip").exists()
+
+
 def test_land_grava_texto_com_linhagem_e_e_idempotente(pastas):
     ingest.CACHE.mkdir(parents=True)
     (ingest.CACHE / "202601-divvy-tripdata.zip").write_bytes(
