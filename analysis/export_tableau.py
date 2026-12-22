@@ -29,9 +29,9 @@ SELECT
     lat,
     lng                                 AS lon,
     capacity                            AS vagas,
-    CASE station_role
-        WHEN 'drains' THEN 'Esvazia'
-        WHEN 'fills'  THEN 'Enche'
+    CASE end_of_day_role
+        WHEN 'ends_lower' THEN 'Esvazia'
+        WHEN 'ends_higher' THEN 'Enche'
         ELSE 'Equilibrada'
     END                                 AS papel,
     avg_daily_departures                AS saidas_dia,

@@ -50,7 +50,7 @@
         <div class="tile"><p class="tile-rotulo">Trips analyzed</p><p class="tile-valor">6.13 <small>M</small></p></div>
         <div class="tile"><p class="tile-rotulo">Busy stations that dip 5+ bikes during the day</p><p class="tile-valor">30<small>%</small></p></div>
         <div class="tile"><p class="tile-rotulo">Stations too small on 10%+ of days</p><p class="tile-valor">16</p></div>
-        <div class="tile"><p class="tile-rotulo">Data quality tests in the pipeline</p><p class="tile-valor">21</p></div>
+        <div class="tile"><p class="tile-rotulo">Data quality tests in the pipeline</p><p class="tile-valor">41</p></div>
       </div>
       <p class="nota-tiles">November 2025 to October 2026. Busy station: 10 or more departures on an average day (424 stations).</p>
     </section>
@@ -60,7 +60,7 @@
       <div class="passo-corpo">
         <h2>The data and the pipeline</h2>
         <p>Chicago's bike-share system publishes one file per month with every trip: start, end, stations, bike type and rider type. I used the 12 most recent months, from November 2025 to October 2026, with 6,294,451 rows. For the capacity of each station, I used the official station feed (GBFS).</p>
-        <div class="fluxo">monthly files + GBFS feed → Python (ingestion to Parquet) → DuckDB → dbt: staging → silver → gold → 21 tests → this report</div>
+        <div class="fluxo">monthly files + GBFS feed → Python (ingestion to Parquet) → DuckDB → dbt: staging → silver → gold → 41 tests → this report</div>
         <div class="esquema">
           <div class="tabela-card"><p class="mono">silver.trips</p><p>one row per trip, with a quality flag</p><span>6,294,288 trips in the window</span></div>
           <div class="tabela-card"><p class="mono">gold.station_daily_balance</p><p>net, lowest point and swing of each station per day</p><span>station × day</span></div>

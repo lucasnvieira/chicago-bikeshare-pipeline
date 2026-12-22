@@ -1,0 +1,40 @@
+version: 2
+
+# Small hand-made cases, checked before the model is built with real data.
+unit_tests:
+  - name: priority_keeps_unknown_capacity_and_midday_drain
+    description: >
+      N1 has no capacity, so its share of days over capacity must be empty.
+      M1 ends every day even, but falls 8 bikes below the morning stock: it must be marked as draining.
+    model: rebalancing_priority
+    given:
+      - input: ref('station_daily_balance')
+        rows:
+          - {station_id: N1, flow_date: 2026-03-02, is_weekend: false, departures: 4, arrivals: 1, net_flow: -3, lowest_running_net: -3, highest_running_net: 0, daily_swing: 3}
+          - {station_id: M1, flow_date: 2026-03-02, is_weekend: false, departures: 9, arrivals: 9, net_flow: 0, lowest_running_net: -8, highest_running_net: 0, daily_swing: 8}
+      - input: ref('station_capacity')
+        rows:
+          - {station_id: M1, capacity: 8}
+      - input: ref('stations')
+        rows:
+          - {station_id: N1, station_name: No capacity}
+          - {station_id: M1, station_name: Midday drain}
+    expect:
+      rows:
+        - {station_id: N1, capacity: null, share_days_swing_over_capacity: null, end_of_day_role: ends_lower, drains_during_day: false}
+        - {station_id: M1, capacity: 8, share_days_swing_over_capacity: 1.0, end_of_day_role: ends_even, drains_during_day: true}
+
+  - name: daily_balance_finds_the_lowest_hour
+    description: Leaves 3 at 8h, gets 1 back at 10h and 2 at 17h. Lowest point is -3 at 8h, end of day is 0.
+    model: station_daily_balance
+    overrides:
+      vars: {window_start: "2026-03-02", window_end: "2026-03-03"}
+    given:
+      - input: ref('station_hourly_flow')
+        rows:
+          - {station_id: S1, flow_date: 2026-03-02, flow_hour: 8, departures: 3, arrivals: 0, net_flow: -3}
+          - {station_id: S1, flow_date: 2026-03-02, flow_hour: 10, departures: 0, arrivals: 1, net_flow: 1}
+          - {station_id: S1, flow_date: 2026-03-02, flow_hour: 17, departures: 0, arrivals: 2, net_flow: 2}
+    expect:
+      rows:
+        - {station_id: S1, flow_date: 2026-03-02, net_flow: 0, lowest_running_net: -3, lowest_hour: 8, highest_running_net: 0, daily_swing: 3}

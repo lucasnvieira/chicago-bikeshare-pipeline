@@ -1,4 +1,5 @@
--- Departures and arrivals per station, day and hour, with zero-filled hours.
+-- Departures and arrivals per station, day and hour. Sparse: an hour without movement has no row,
+-- so an average per hour must use station_daily_balance or hourly_profile, which fill the gaps with zero.
 -- A bike that leaves a station without docking elsewhere (e-bike locked to a public rack)
 -- still counts as a departure: it is one bike fewer at that station.
 WITH departures AS (

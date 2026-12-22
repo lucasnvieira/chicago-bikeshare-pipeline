@@ -50,7 +50,7 @@
         <div class="tile"><p class="tile-rotulo">Viagens analisadas</p><p class="tile-valor">6,13 <small>mi</small></p></div>
         <div class="tile"><p class="tile-rotulo">Estações movimentadas que caem 5+ bicicletas no dia</p><p class="tile-valor">30<small>%</small></p></div>
         <div class="tile"><p class="tile-rotulo">Estações pequenas demais em 10%+ dos dias</p><p class="tile-valor">16</p></div>
-        <div class="tile"><p class="tile-rotulo">Testes de qualidade no pipeline</p><p class="tile-valor">21</p></div>
+        <div class="tile"><p class="tile-rotulo">Testes de qualidade no pipeline</p><p class="tile-valor">41</p></div>
       </div>
       <p class="nota-tiles">Novembro de 2025 a outubro de 2026. Estação movimentada: 10 ou mais saídas num dia médio (424 estações).</p>
     </section>
@@ -60,7 +60,7 @@
       <div class="passo-corpo">
         <h2>Os dados e o pipeline</h2>
         <p>O sistema de bicicletas compartilhadas de Chicago publica um arquivo por mês com cada viagem: início, fim, estações, tipo de bicicleta e tipo de usuário. Usei os 12 meses mais recentes, de novembro de 2025 a outubro de 2026, com 6.294.451 linhas. Para a capacidade de cada estação, usei o feed oficial de estações (GBFS).</p>
-        <div class="fluxo">arquivos mensais + feed GBFS → Python (ingestão em Parquet) → DuckDB → dbt: staging → silver → gold → 21 testes → este relatório</div>
+        <div class="fluxo">arquivos mensais + feed GBFS → Python (ingestão em Parquet) → DuckDB → dbt: staging → silver → gold → 41 testes → este relatório</div>
         <div class="esquema">
           <div class="tabela-card"><p class="mono">silver.trips</p><p>uma linha por viagem, com marcação de qualidade</p><span>6.294.288 viagens na janela</span></div>
           <div class="tabela-card"><p class="mono">gold.station_daily_balance</p><p>saldo, ponto mais baixo e variação de cada estação por dia</p><span>estação × dia</span></div>

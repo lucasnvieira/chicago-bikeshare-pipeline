@@ -48,14 +48,18 @@ running AS (
 SELECT
     station_id,
     flow_date,
-    isodow(flow_date) >= 6                      AS is_weekend,
-    sum(departures)                             AS departures,
-    sum(arrivals)                               AS arrivals,
-    sum(net_flow)                               AS net_flow,
-    least(min(running_net), 0)                  AS lowest_running_net,
-    greatest(max(running_net), 0)               AS highest_running_net,
+    isodow(flow_date) >= 6                                      AS is_weekend,
+    CAST(sum(departures) AS BIGINT)                             AS departures,
+    CAST(sum(arrivals) AS BIGINT)                               AS arrivals,
+    CAST(sum(net_flow) AS BIGINT)                               AS net_flow,
+    CAST(least(min(running_net), 0) AS BIGINT)                  AS lowest_running_net,
+    -- First hour in which the balance hits its lowest point; empty if it never goes below the morning stock.
+    CASE WHEN min(running_net) < 0
+         THEN arg_min(flow_hour, (running_net, flow_hour))
+    END                                                         AS lowest_hour,
+    CAST(greatest(max(running_net), 0) AS BIGINT)               AS highest_running_net,
     -- Gap between the highest and lowest point of the day. If it is larger than the number of docks,
     -- no starting stock avoids an empty or a full station that day: someone has to move bikes.
-    greatest(max(running_net), 0) - least(min(running_net), 0) AS daily_swing
+    CAST(greatest(max(running_net), 0) - least(min(running_net), 0) AS BIGINT) AS daily_swing
 FROM running
 GROUP BY ALL

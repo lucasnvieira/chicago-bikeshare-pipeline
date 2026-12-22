@@ -22,10 +22,13 @@ summary AS (
         round(avg(lowest_running_net), 2)                           AS avg_lowest_running_net,
         round(avg(CASE WHEN net_flow <= -5 THEN 1 ELSE 0 END), 3)   AS share_days_losing_5_plus,
         round(avg(CASE WHEN net_flow >= 5 THEN 1 ELSE 0 END), 3)    AS share_days_gaining_5_plus,
-        sum(net_flow)                                               AS total_net,
+        CAST(sum(net_flow) AS BIGINT)                               AS total_net,
         any_value(capacity)                                         AS capacity,
         round(avg(daily_swing), 2)                                  AS avg_daily_swing,
-        round(avg(CASE WHEN daily_swing >= capacity THEN 1 ELSE 0 END), 3) AS share_days_swing_over_capacity
+        -- Unknown capacity must stay unknown: without the outer CASE, 845 stations would read as 0% of days.
+        CASE WHEN any_value(capacity) IS NOT NULL
+             THEN round(avg(CASE WHEN daily_swing >= capacity THEN 1 ELSE 0 END), 3)
+        END                                                         AS share_days_swing_over_capacity
     FROM daily
     GROUP BY station_id
 )
@@ -37,10 +40,12 @@ SELECT
     st.lng,
     s.* EXCLUDE (station_id),
     CASE
-        WHEN s.avg_daily_net <= -2 THEN 'drains'
-        WHEN s.avg_daily_net >= 2  THEN 'fills'
-        ELSE 'balanced'
-    END                                                             AS station_role,
+        WHEN s.avg_daily_net <= -2 THEN 'ends_lower'
+        WHEN s.avg_daily_net >= 2  THEN 'ends_higher'
+        ELSE 'ends_even'
+    END                                                             AS end_of_day_role,
+    -- A station can end the day even and still run dry at noon, so this is a separate column.
+    s.avg_lowest_running_net <= -5                                  AS drains_during_day,
     row_number() OVER (ORDER BY abs(s.avg_daily_net) DESC)          AS imbalance_rank
 FROM summary AS s
 LEFT JOIN {{ ref('stations') }} AS st

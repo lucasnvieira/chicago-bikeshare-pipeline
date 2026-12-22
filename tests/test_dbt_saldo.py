@@ -2,7 +2,7 @@
 
 Cobre o núcleo do resultado: sinal de chegadas e saídas, ponto mais baixo e mais alto do dia,
 viagens que cruzam a meia-noite, viagens sem estação, bordas da janela, filtros de qualidade
-e deduplicação. Também roda os 21 testes de dados do próprio projeto (dbt build).
+e deduplicação. Também roda os 39 testes de dados do próprio projeto (dbt build).
 
 Rodar: python -m pytest -q   (precisa de dbt-duckdb, já listado em requirements.txt)
 """
@@ -137,10 +137,10 @@ def consulta(con, sql, params=None):
     return [dict(zip(nomes, linha)) for linha in cursor.fetchall()]
 
 
-def test_os_21_testes_de_dados_do_projeto_passam(armazem):
+def test_os_39_testes_de_dados_do_projeto_passam(armazem):
     _, resultados = armazem
     testes = [r for r in resultados if r["unique_id"].startswith("test.")]
-    assert len(testes) == 21
+    assert len(testes) == 39
     assert {r["status"] for r in testes} == {"pass"}
 
 

@@ -33,10 +33,11 @@ O painel no Tableau Public usa duas tabelas agregadas geradas por `analysis/expo
 | staging | `stg_trips` | Tipos corretos, sem remover linhas |
 | silver | `trips` | Uma linha por viagem, deduplicada, dentro da janela, com `quality_flag` em vez de exclusão silenciosa |
 | silver | `stations` | Uma linha por estação: nome mais usado e coordenadas medianas |
-| gold | `station_hourly_flow` | Saídas e chegadas por estação, dia e hora |
+| gold | `valid_trips` | Uma linha por viagem válida: fonte única para total de viagens, medianas e proporções |
+| gold | `station_hourly_flow` | Saídas e chegadas por estação, dia e hora, só nas horas com movimento |
 | silver | `station_capacity` | Vagas por estação, do feed GBFS |
 | gold | `station_daily_balance` | Saldo do dia, pontos mais baixo e mais alto do saldo acumulado e a variação entre eles |
-| gold | `rebalancing_priority` | Uma linha por estação, com papel (esvazia, enche, equilibrada) e ranking |
+| gold | `rebalancing_priority` | Uma linha por estação, com o saldo no fim do dia, se esvazia durante o dia e o ranking |
 | gold | `hourly_profile`, `daily_ridership` | Perfis por hora e série diária para o dashboard |
 
 ## Decisões sobre os dados
@@ -51,7 +52,11 @@ O painel no Tableau Public usa duas tabelas agregadas geradas por `analysis/expo
 
 ## Testes de qualidade
 
-São 21 testes no `dbt build`: unicidade e não nulos nas chaves, valores aceitos para tipos de bicicleta, usuário e marcação de qualidade, e três testes próprios:
+Cada coluna da camada gold tem descrição, tipo garantido por contrato do dbt e uma regra de agregação (`config.meta.aggregation`), que diz se ela pode ser somada, se só vale como média ou se precisa ser calculada nas viagens.
+
+São 39 testes de dados e 2 testes unitários no `dbt build`. Além deles, `tests/test_validacoes_pegam_erros.py` recoloca dez erros no código, um de cada vez, e exige que o build falhe em todos.
+
+Os testes de dados cobrem unicidade e não nulos nas chaves, valores aceitos, ligação com a tabela de estações e nove regras próprias, entre elas:
 
 - reconciliação entre bronze e silver (nenhuma viagem perdida);
 - duração válida para toda viagem marcada como `ok`;
@@ -100,6 +105,6 @@ A data pipeline over 12 months of public trips from Chicago's bike-share system 
 - **Station size matters more than the size of the dip.** Joined with dock capacity (GBFS feed), on 2,949 of 153,300 station-days (1.9%) the gap between the day's highest and lowest point reached the number of docks, so no starting stock could avoid an empty or full station. This concentrates in 16 stations that reach the limit on 10% or more of days. The worst is Ogden Ave & Chicago Ave, with 7 docks, on 67.1% of days.
 - **The Loop works like a pendulum.** On weekdays, five office-area stations gain up to 39.6 more bikes per hour than leave at 7 a.m. and lose up to 29.3 more per hour than arrive at 4 p.m.
 
-**Stack:** Python, DuckDB, dbt (21 data tests), Parquet, GitHub Actions, HTML/SVG, Tableau. **Interactive dashboard:** [Tableau Public](https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing). **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
+**Stack:** Python, DuckDB, dbt (39 data tests, 2 unit tests, enforced contracts), Parquet, GitHub Actions, HTML/SVG, Tableau. **Interactive dashboard:** [Tableau Public](https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing). **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
 
 **AI use:** I used Claude Code (Anthropic) as a tool in this project, to write the code and review the text. I set the topic and the question, guided the work and reviewed the results.

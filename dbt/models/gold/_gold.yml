@@ -1,22 +1,305 @@
 version: 2
 
+# Every gold model has an enforced contract: a column that is renamed, added or changes type breaks the build.
+# config.meta.aggregation says what can be done with each column, for people and for agents:
+#   key, dimension       filter or group by it
+#   sum                  can be added over any rows
+#   sum_across_stations  can be added over stations, not over time
+#   average              one value per day: average it, never add it
+#   compute_on_rows      compute the statistic on these rows, never on a summary of them
+#   none                 ready to read; do not aggregate it again
 models:
-  - name: station_daily_balance
-    description: Station x day balance, including the lowest point of the running balance.
+  - name: valid_trips
+    description: "One row per valid trip that started in the window. Official source for \"how many trips\", medians and shares."
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: ride_id
+        data_type: VARCHAR
+        description: "Trip id as published. Text, because the format changed in October 2026."
+        config: {meta: {aggregation: key}}
+        data_tests:
+          - unique
+          - not_null
+      - name: trip_date
+        data_type: DATE
+        description: "Local date on which the trip started."
+        config: {meta: {aggregation: dimension}}
+      - name: start_hour
+        data_type: BIGINT
+        description: "Local hour (0 to 23) in which the trip started."
+        config: {meta: {aggregation: dimension}}
+      - name: is_weekend
+        data_type: BOOLEAN
+        description: "True for trips that started on a Saturday or Sunday. Holidays count as weekdays."
+        config: {meta: {aggregation: dimension}}
+      - name: rider_type
+        data_type: VARCHAR
+        description: "member (subscriber) or casual (single ride or day pass)."
+        config: {meta: {aggregation: dimension}}
+      - name: rideable_type
+        data_type: VARCHAR
+        description: "classic_bike or electric_bike."
+        config: {meta: {aggregation: dimension}}
+      - name: duration_minutes
+        data_type: DOUBLE
+        description: "Trip length in minutes. Summarise with a median over trips; a few very long trips distort the mean."
+        config: {meta: {aggregation: compute_on_rows}}
+      - name: start_station_id
+        data_type: VARCHAR
+        description: "Station where the trip started. Empty when the e-bike was picked up outside a station."
+        config: {meta: {aggregation: dimension}}
+      - name: end_station_id
+        data_type: VARCHAR
+        description: "Station where the trip ended. Empty when the e-bike was left outside a station."
+        config: {meta: {aggregation: dimension}}
+
+  - name: daily_ridership
+    description: "One row per day, rider type and bike type (up to 4 rows per day). Valid trips only. For an average per day, sum the rows of each day first."
+    config:
+      contract: {enforced: true}
     data_tests:
       - unique_combination:
-          arguments: {columns: ['station_id', 'flow_date']}
+          arguments: {columns: ["trip_date", "rider_type", "rideable_type"]}
     columns:
-      - name: lowest_running_net
-        description: Most negative running balance of the day (0 if the station never went below its starting stock).
-  - name: rebalancing_priority
-    description: One row per station, ranked by the size of its average daily imbalance.
+      - name: trip_date
+        data_type: DATE
+        description: "Local date on which the trips started."
+        config: {meta: {aggregation: dimension}}
+      - name: rider_type
+        data_type: VARCHAR
+        description: "member (subscriber) or casual (single ride or day pass)."
+        config: {meta: {aggregation: dimension}}
+      - name: rideable_type
+        data_type: VARCHAR
+        description: "classic_bike or electric_bike."
+        config: {meta: {aggregation: dimension}}
+      - name: trips
+        data_type: BIGINT
+        description: "Number of valid trips."
+        config: {meta: {aggregation: sum}}
+      - name: station_to_station_trips
+        data_type: BIGINT
+        description: "Valid trips with a station at both ends."
+        config: {meta: {aggregation: sum}}
+
+  - name: station_hourly_flow
+    description: "One row per station, day and hour with movement. Hours without movement have no row. Valid trips only."
+    config:
+      contract: {enforced: true}
+    data_tests:
+      - unique_combination:
+          arguments: {columns: ["station_id", "flow_date", "flow_hour"]}
     columns:
       - name: station_id
-        data_tests: [unique, not_null]
-      - name: station_role
+        data_type: VARCHAR
+        description: "Station id."
+        config: {meta: {aggregation: key}}
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stations'), field: station_id}
+      - name: flow_date
+        data_type: DATE
+        description: "Local date of the movement (departure or arrival)."
+        config: {meta: {aggregation: dimension}}
+      - name: flow_hour
+        data_type: BIGINT
+        description: "Local hour (0 to 23) of the movement."
+        config: {meta: {aggregation: dimension}}
+      - name: departures
+        data_type: BIGINT
+        description: "Bikes that left the station. Not the number of trips: trips started outside a station are not here."
+        config: {meta: {aggregation: sum}}
+      - name: arrivals
+        data_type: BIGINT
+        description: "Bikes that reached the station inside the window."
+        config: {meta: {aggregation: sum}}
+      - name: net_flow
+        data_type: BIGINT
+        description: "Arrivals minus departures. Negative means the station lost bikes."
+        config: {meta: {aggregation: sum}}
+
+  - name: station_daily_balance
+    description: "One row per station and day, including days without movement. Shows customer trips only, not the bikes moved by truck nor the real stock."
+    config:
+      contract: {enforced: true}
+    data_tests:
+      - unique_combination:
+          arguments: {columns: ["station_id", "flow_date"]}
+    columns:
+      - name: station_id
+        data_type: VARCHAR
+        description: "Station id."
+        config: {meta: {aggregation: key}}
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stations'), field: station_id}
+      - name: flow_date
+        data_type: DATE
+        description: "Local date."
+        config: {meta: {aggregation: dimension}}
+      - name: is_weekend
+        data_type: BOOLEAN
+        description: "True on Saturdays and Sundays."
+        config: {meta: {aggregation: dimension}}
+      - name: departures
+        data_type: BIGINT
+        description: "Bikes that left the station that day."
+        config: {meta: {aggregation: sum}}
+      - name: arrivals
+        data_type: BIGINT
+        description: "Bikes that reached the station that day."
+        config: {meta: {aggregation: sum}}
+      - name: net_flow
+        data_type: BIGINT
+        description: "Arrivals minus departures at the end of the day."
+        config: {meta: {aggregation: sum}}
+      - name: lowest_running_net
+        data_type: BIGINT
+        description: "Lowest point of the running balance (0 if the station never went below its starting stock). It is how many bikes the station needs in the morning."
+        config: {meta: {aggregation: average}}
+      - name: lowest_hour
+        data_type: BIGINT
+        description: "First hour in which the balance hits that lowest point. Empty if it never went below the starting stock."
+        config: {meta: {aggregation: dimension}}
+      - name: highest_running_net
+        data_type: BIGINT
+        description: "Highest point of the running balance (0 if it never went above the starting stock)."
+        config: {meta: {aggregation: average}}
+      - name: daily_swing
+        data_type: BIGINT
+        description: "Highest minus lowest point of the day. If it reaches the capacity, no starting stock avoids an empty or full station."
+        config: {meta: {aggregation: average}}
+
+  - name: hourly_profile
+    description: "One row per station, day type and hour (48 rows per station). Averages per day of that type, hours without trips included as zero."
+    config:
+      contract: {enforced: true}
+    data_tests:
+      - unique_combination:
+          arguments: {columns: ["station_id", "is_weekend", "flow_hour"]}
+    columns:
+      - name: station_id
+        data_type: VARCHAR
+        description: "Station id."
+        config: {meta: {aggregation: key}}
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('stations'), field: station_id}
+      - name: is_weekend
+        data_type: BOOLEAN
+        description: "True for the weekend profile, false for the weekday profile."
+        config: {meta: {aggregation: dimension}}
+      - name: flow_hour
+        data_type: BIGINT
+        description: "Local hour (0 to 23)."
+        config: {meta: {aggregation: dimension}}
+      - name: avg_departures
+        data_type: DOUBLE
+        description: "Average departures in that hour. Can be added across stations or hours, never across day types."
+        config: {meta: {aggregation: sum_across_stations}}
+      - name: avg_arrivals
+        data_type: DOUBLE
+        description: "Average arrivals in that hour. Can be added across stations or hours, never across day types."
+        config: {meta: {aggregation: sum_across_stations}}
+      - name: avg_net_flow
+        data_type: DOUBLE
+        description: "Average arrivals minus departures in that hour. Can be added across stations or hours, never across day types."
+        config: {meta: {aggregation: sum_across_stations}}
+
+  - name: rebalancing_priority
+    description: "One row per station with valid trips, ranked by the size of its average daily imbalance. Averages cover every day of the window."
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: station_id
+        data_type: VARCHAR
+        description: "Station id."
+        config: {meta: {aggregation: key}}
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('stations'), field: station_id}
+      - name: station_name
+        data_type: VARCHAR
+        description: "Most used name of the station."
+        config: {meta: {aggregation: dimension}}
+      - name: lat
+        data_type: DOUBLE
+        description: "Median latitude."
+        config: {meta: {aggregation: dimension}}
+      - name: lng
+        data_type: DOUBLE
+        description: "Median longitude."
+        config: {meta: {aggregation: dimension}}
+      - name: days
+        data_type: BIGINT
+        description: "Days in the window, the same for every station."
+        config: {meta: {aggregation: none}}
+      - name: avg_daily_departures
+        data_type: DOUBLE
+        description: "Average departures per day. The report calls a station busy from 10 up."
+        config: {meta: {aggregation: sum_across_stations}}
+      - name: avg_daily_arrivals
+        data_type: DOUBLE
+        description: "Average arrivals per day."
+        config: {meta: {aggregation: sum_across_stations}}
+      - name: avg_daily_net
+        data_type: DOUBLE
+        description: "Average balance at the end of the day. Hides what happens during the day: see avg_lowest_running_net."
+        config: {meta: {aggregation: sum_across_stations}}
+      - name: avg_weekday_net
+        data_type: DOUBLE
+        description: "Average end-of-day balance on weekdays."
+        config: {meta: {aggregation: sum_across_stations}}
+      - name: avg_weekend_net
+        data_type: DOUBLE
+        description: "Average end-of-day balance on weekends."
+        config: {meta: {aggregation: sum_across_stations}}
+      - name: avg_lowest_running_net
+        data_type: DOUBLE
+        description: "Average of the lowest point of each day. Use this one to find stations that run dry."
+        config: {meta: {aggregation: none}}
+      - name: share_days_losing_5_plus
+        data_type: DOUBLE
+        description: "Share of days (0 to 1) that end with 5 or more bikes fewer."
+        config: {meta: {aggregation: none}}
+      - name: share_days_gaining_5_plus
+        data_type: DOUBLE
+        description: "Share of days (0 to 1) that end with 5 or more bikes more."
+        config: {meta: {aggregation: none}}
+      - name: total_net
+        data_type: BIGINT
+        description: "Sum of the daily balances in the window."
+        config: {meta: {aggregation: sum}}
+      - name: capacity
+        data_type: INTEGER
+        description: "Docks, from a single GBFS snapshot. Empty means unknown, not zero."
+        config: {meta: {aggregation: sum}}
+      - name: avg_daily_swing
+        data_type: DOUBLE
+        description: "Average gap between the highest and the lowest point of the day."
+        config: {meta: {aggregation: none}}
+      - name: share_days_swing_over_capacity
+        data_type: DOUBLE
+        description: "Share of days (0 to 1) in which the swing reached the capacity. Empty when the capacity is unknown."
+        config: {meta: {aggregation: none}}
+      - name: end_of_day_role
+        data_type: VARCHAR
+        description: "Balance at the end of an average day: ends_lower (-2 or less), ends_higher (+2 or more) or ends_even. Does not say whether the station runs dry during the day."
+        config: {meta: {aggregation: dimension}}
         data_tests:
           - accepted_values:
-              arguments: {values: ['drains', 'fills', 'balanced']}
-  - name: daily_ridership
-    description: Daily valid trips by rider type and bike type.
+              arguments: {values: ['ends_lower', 'ends_higher', 'ends_even']}
+      - name: drains_during_day
+        data_type: BOOLEAN
+        description: "True when, on an average day, the lowest point is 5 or more bikes below the morning stock."
+        config: {meta: {aggregation: dimension}}
+      - name: imbalance_rank
+        data_type: BIGINT
+        description: "1 = largest average end-of-day imbalance, in either direction."
+        config: {meta: {aggregation: none}}
