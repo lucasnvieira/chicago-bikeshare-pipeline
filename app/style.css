@@ -265,7 +265,35 @@ pre, code { font-variant-ligatures: none; }
 .ponto-fim { fill: var(--s-global); stroke: var(--superficie); stroke-width: 2; }
 .ponto-baixo { fill: var(--s-campinas); stroke: var(--superficie); stroke-width: 2; }
 .rotulo-linha { font-size: 12px; fill: var(--texto-2); }
-.fluxo { font-family: var(--fonte-mono); font-size: 0.8rem; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 0.9rem 1rem; margin: 0 0 1.25rem; overflow-x: auto; white-space: nowrap; }
+
+/* Pipeline diagram: left to right when the column is wide enough, top to bottom otherwise. The arrows are drawn in the gaps. */
+.pipeline-quadro { container-type: inline-size; }
+.pipeline { --seta: 1.3rem; display: grid; gap: var(--seta); margin: 0 0 1.25rem; font-size: 0.8rem; line-height: 1.4; }
+.etapa, .camada { position: relative; background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 0.75rem; }
+.pipeline p { margin: 0 0 0.25rem; }
+.pipeline .mono { color: var(--destaque); font-weight: 500; }
+.pipeline span { color: var(--texto-3); font-size: 0.75rem; }
+.pipeline ul { list-style: none; margin: 0; padding: 0; }
+.pipeline .etapa ul li { display: flex; gap: 0.4rem; margin: 0; padding: 0.4rem 0; }
+.pipeline li div { min-width: 0; }
+.pipeline li + li { border-top: 1px solid var(--borda); }
+.pipeline .etapa-grupo { display: flex; align-items: center; gap: 0.4rem; font-family: var(--fonte-titulo); font-size: 0.9rem; font-weight: 500; }
+.pipeline .mais { font-size: inherit; }
+.icone-etapa { flex: none; color: var(--destaque); }
+.etapa-dbt { background: var(--destaque-suave); }
+.camadas { display: grid; gap: var(--seta); }
+.camada-gold { border-color: var(--destaque); }
+.pipeline .etapa-testes { margin: 0.6rem 0 0; color: var(--texto-2); }
+.etapa + .etapa::before, .camada + .camada::before {
+  content: ""; position: absolute; top: calc(var(--seta) / -2 - 1px); left: 50%; width: 7px; height: 7px;
+  border: solid var(--texto-3); border-width: 0 2px 2px 0; transform: translate(-50%, -60%) rotate(45deg);
+}
+@container (min-width: 760px) {
+  .pipeline { grid-template-columns: 8.1rem 6.8rem minmax(0, 1fr) 8.1rem; }
+  .etapa, .camada { padding: 0.65rem; }
+  .camadas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .etapa + .etapa::before, .camada + .camada::before { top: 50%; left: calc(var(--seta) / -2 - 1px); transform: translate(-60%, -50%) rotate(-45deg); }
+}
 
 /* Tiles: labels can wrap to one or two lines, so the value sits at the bottom and all values line up. */
 .tile { display: flex; flex-direction: column; gap: 0.5rem; }
