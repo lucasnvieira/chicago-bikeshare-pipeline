@@ -25,10 +25,8 @@ LOOP_STATIONS = [
     "Franklin St & Monroe St", "Wells St & Madison St", "LaSalle St & Jackson Blvd",
     "Franklin St & Jackson Blvd", "Dearborn St & Madison St",
 ]
-# Average daily swing, rounded once from the daily values. The gold column is already rounded to 2 decimals,
-# and rounding it again to 1 can move the last digit (12.148 -> 12.15 -> 12.2).
-SWING = """round((SELECT avg(b.daily_swing) FROM gold.station_daily_balance AS b
-                   WHERE b.station_id = r.station_id), 1)"""
+# The gold layer keeps full precision; the numbers are rounded here, once, when they are shown.
+SWING = "round(avg_daily_swing, 1)"
 
 
 def site_data(con: duckdb.DuckDBPyConnection) -> dict:
@@ -41,11 +39,11 @@ def site_data(con: duckdb.DuckDBPyConnection) -> dict:
         [LOOP_STATIONS],
     )
     dip = rows(
-        f"""SELECT station_name, avg_daily_net, avg_lowest_running_net, capacity FROM gold.rebalancing_priority
+        f"""SELECT station_name, round(avg_daily_net, 2), round(avg_lowest_running_net, 2), capacity FROM gold.rebalancing_priority
         WHERE avg_daily_departures >= {BUSY_DEPARTURES} ORDER BY avg_lowest_running_net LIMIT 12"""
     )
     capacity = rows(
-        f"""SELECT station_name, capacity, {SWING}, share_days_swing_over_capacity FROM gold.rebalancing_priority AS r
+        f"""SELECT station_name, capacity, {SWING}, round(share_days_swing_over_capacity, 3) FROM gold.rebalancing_priority
         WHERE avg_daily_departures >= {BUSY_DEPARTURES} ORDER BY share_days_swing_over_capacity DESC LIMIT 8"""
     )
     monthly = rows(
@@ -122,7 +120,7 @@ def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
     snapshot, = one("SELECT max(capacity_snapshot_utc) FROM silver.station_capacity")
     swing_top = con.execute(
         f"""SELECT station_name, capacity, {SWING}, share_days_swing_over_capacity
-        FROM gold.rebalancing_priority AS r WHERE avg_daily_departures >= {BUSY_DEPARTURES}
+        FROM gold.rebalancing_priority WHERE avg_daily_departures >= {BUSY_DEPARTURES}
         ORDER BY share_days_swing_over_capacity DESC LIMIT 5"""
     ).fetchall()
     deepest = []

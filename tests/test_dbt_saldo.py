@@ -2,7 +2,7 @@
 
 Cobre o núcleo do resultado: sinal de chegadas e saídas, ponto mais baixo e mais alto do dia,
 viagens que cruzam a meia-noite, viagens sem estação, bordas da janela, filtros de qualidade
-e deduplicação. Também roda os 39 testes de dados do próprio projeto (dbt build).
+e deduplicação. Também roda os 40 testes de dados do próprio projeto (dbt build).
 
 Rodar: python -m pytest -q   (precisa de dbt-duckdb, já listado em requirements.txt)
 """
@@ -137,10 +137,10 @@ def consulta(con, sql, params=None):
     return [dict(zip(nomes, linha)) for linha in cursor.fetchall()]
 
 
-def test_os_39_testes_de_dados_do_projeto_passam(armazem):
+def test_os_40_testes_de_dados_do_projeto_passam(armazem):
     _, resultados = armazem
     testes = [r for r in resultados if r["unique_id"].startswith("test.")]
-    assert len(testes) == 39
+    assert len(testes) == 40
     assert {r["status"] for r in testes} == {"pass"}
 
 
@@ -224,9 +224,9 @@ def test_prioridade_usa_capacidade_e_media_de_365_dias(armazem):
     assert a["days"] == 365
     assert a["capacity"] == 3
     # Só em 2/3 a variação do dia (3) chegou ao número de vagas (3).
-    assert a["share_days_swing_over_capacity"] == round(1 / 365, 3)
+    assert a["share_days_swing_over_capacity"] == pytest.approx(1 / 365)
     # Pontos mais baixos: -3 em 2/3, -1 em 30/4 e -1 em 31/10; nos outros dias, 0.
-    assert a["avg_lowest_running_net"] == round(-5 / 365, 2)
+    assert a["avg_lowest_running_net"] == pytest.approx(-5 / 365)
     assert a["station_name"] == "Estacao A"
 
 
@@ -238,7 +238,7 @@ def test_perfil_por_hora_divide_pelo_numero_de_dias_uteis(armazem):
     linha = consulta(con, """
         SELECT avg_departures FROM gold.hourly_profile
         WHERE station_id = 'CHI00001' AND NOT is_weekend AND flow_hour = 8""")
-    assert linha == [{"avg_departures": round(2 / uteis, 3)}]
+    assert linha == [{"avg_departures": pytest.approx(2 / uteis)}]
 
 
 def test_relatorio_roda_numa_janela_sem_estacao_movimentada(armazem):

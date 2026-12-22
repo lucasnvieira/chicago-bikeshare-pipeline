@@ -36,9 +36,9 @@ SELECT
     g.station_id,
     g.is_weekend,
     g.flow_hour,
-    round(coalesce(t.departures, 0) / g.n_days, 3)      AS avg_departures,
-    round(coalesce(t.arrivals, 0) / g.n_days, 3)        AS avg_arrivals,
-    round(coalesce(t.net_flow, 0) / g.n_days, 3)        AS avg_net_flow
+    coalesce(t.departures, 0) / g.n_days      AS avg_departures,
+    coalesce(t.arrivals, 0) / g.n_days        AS avg_arrivals,
+    coalesce(t.net_flow, 0) / g.n_days        AS avg_net_flow
 FROM grid AS g
 LEFT JOIN totals AS t
     USING (station_id, is_weekend, flow_hour)

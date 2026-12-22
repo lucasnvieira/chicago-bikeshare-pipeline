@@ -8,7 +8,7 @@ Pipeline de dados com 12 meses de viagens públicas do sistema de bicicletas com
 
 ## O que encontrei
 
-- **O saldo do fim do dia engana.** Das 424 estações movimentadas (10 ou mais saídas por dia), 127 (30%) ficam com 5 ou mais bicicletas a menos do que tinham de manhã em algum momento de um dia médio. Em 110 delas o saldo diário fica entre -2 e +2, ou seja, um relatório de saldo diário as marcaria como equilibradas.
+- **O saldo do fim do dia engana.** Das 424 estações movimentadas (10 ou mais saídas por dia), 125 (29%) ficam com 5 ou mais bicicletas a menos do que tinham de manhã em algum momento de um dia médio. Em 108 delas o saldo diário fica entre -2 e +2, ou seja, um relatório de saldo diário as marcaria como equilibradas.
 - **O pior caso é Indiana Ave & Roosevelt Rd:** termina o dia com 2,68 bicicletas a menos, mas no ponto mais baixo chega a 14,35 abaixo do estoque da manhã.
 - **O tamanho da estação importa mais do que o tamanho da queda.** Cruzando com a capacidade de cada estação (feed GBFS), em 2.949 de 153.300 dias-estação (1,9%) a diferença entre o ponto mais alto e o mais baixo do dia chegou ao número de vagas. Nesses dias nenhum estoque inicial evita uma estação vazia ou cheia. Isso se concentra em 16 estações, que chegam ao limite em 10% ou mais dos dias. A pior é Ogden Ave & Chicago Ave, com 7 vagas, em 67,1% dos dias. Para essas, ampliar a estação pode custar menos do que repor com caminhão todo dia.
 - **O Loop funciona como um pêndulo.** Em dias úteis, cinco estações da área de escritórios recebem até 39,6 bicicletas por hora a mais do que saem às 7h e perdem até 29,3 por hora a mais do que chegam às 16h. A reposição tem hora certa: retirar bicicletas no fim da manhã e devolver antes das 15h.
@@ -54,7 +54,7 @@ O painel no Tableau Public usa duas tabelas agregadas geradas por `analysis/expo
 
 Cada coluna da camada gold tem descrição, tipo garantido por contrato do dbt e uma regra de agregação (`config.meta.aggregation`), que diz se ela pode ser somada, se só vale como média ou se precisa ser calculada nas viagens.
 
-São 39 testes de dados e 2 testes unitários no `dbt build`. Além deles, `tests/test_validacoes_pegam_erros.py` recoloca dez erros no código, um de cada vez, e exige que o build falhe em todos.
+São 40 testes de dados e 2 testes unitários no `dbt build`. Além deles, `tests/test_validacoes_pegam_erros.py` recoloca onze erros no código, um de cada vez, e exige que o build falhe em todos.
 
 Os testes de dados cobrem unicidade e não nulos nas chaves, valores aceitos, ligação com a tabela de estações e nove regras próprias, entre elas:
 
@@ -100,11 +100,11 @@ A data pipeline over 12 months of public trips from Chicago's bike-share system 
 
 **Findings**
 
-- **The end-of-day balance is misleading.** Of the 424 busy stations (10 or more departures a day), 127 (30%) fall 5 or more bikes below their morning stock at some point of an average day. For 110 of them, the daily net stays between -2 and +2, so a daily balance report would call them balanced.
+- **The end-of-day balance is misleading.** Of the 424 busy stations (10 or more departures a day), 125 (29%) fall 5 or more bikes below their morning stock at some point of an average day. For 108 of them, the daily net stays between -2 and +2, so a daily balance report would call them balanced.
 - **The worst case is Indiana Ave & Roosevelt Rd:** it ends the day 2.68 bikes short, but its lowest point is 14.35 below the morning stock.
 - **Station size matters more than the size of the dip.** Joined with dock capacity (GBFS feed), on 2,949 of 153,300 station-days (1.9%) the gap between the day's highest and lowest point reached the number of docks, so no starting stock could avoid an empty or full station. This concentrates in 16 stations that reach the limit on 10% or more of days. The worst is Ogden Ave & Chicago Ave, with 7 docks, on 67.1% of days.
 - **The Loop works like a pendulum.** On weekdays, five office-area stations gain up to 39.6 more bikes per hour than leave at 7 a.m. and lose up to 29.3 more per hour than arrive at 4 p.m.
 
-**Stack:** Python, DuckDB, dbt (39 data tests, 2 unit tests, enforced contracts), Parquet, GitHub Actions, HTML/SVG, Tableau. **Interactive dashboard:** [Tableau Public](https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing). **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
+**Stack:** Python, DuckDB, dbt (40 data tests, 2 unit tests, enforced contracts), Parquet, GitHub Actions, HTML/SVG, Tableau. **Interactive dashboard:** [Tableau Public](https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing). **Data:** [Divvy System Data](https://divvybikes.com/system-data), downloaded at run time and not redistributed, under the [Divvy Data License Agreement](https://divvybikes.com/data-license-agreement). No affiliation with Divvy, Lyft or the City of Chicago.
 
 **AI use:** I used Claude Code (Anthropic) as a tool in this project, to write the code and review the text. I set the topic and the question, guided the work and reviewed the results.

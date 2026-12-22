@@ -1,6 +1,8 @@
 -- One row per station: how much and how often it drains or fills up.
 -- The ranking is the input for a rebalancing route: where to drop bikes in the morning
 -- and where to collect them.
+-- Nothing is rounded here: a cutoff on a rounded average counts stations that did not reach it
+-- (-4.997 becomes -5.00). Round only when showing the number.
 WITH daily AS (
     SELECT
         b.*,
@@ -14,20 +16,20 @@ summary AS (
     SELECT
         station_id,
         count(*)                                                    AS days,
-        round(avg(departures), 2)                                   AS avg_daily_departures,
-        round(avg(arrivals), 2)                                     AS avg_daily_arrivals,
-        round(avg(net_flow), 2)                                     AS avg_daily_net,
-        round(avg(net_flow) FILTER (WHERE NOT is_weekend), 2)       AS avg_weekday_net,
-        round(avg(net_flow) FILTER (WHERE is_weekend), 2)           AS avg_weekend_net,
-        round(avg(lowest_running_net), 2)                           AS avg_lowest_running_net,
-        round(avg(CASE WHEN net_flow <= -5 THEN 1 ELSE 0 END), 3)   AS share_days_losing_5_plus,
-        round(avg(CASE WHEN net_flow >= 5 THEN 1 ELSE 0 END), 3)    AS share_days_gaining_5_plus,
+        avg(departures)                                             AS avg_daily_departures,
+        avg(arrivals)                                               AS avg_daily_arrivals,
+        avg(net_flow)                                               AS avg_daily_net,
+        avg(net_flow) FILTER (WHERE NOT is_weekend)                 AS avg_weekday_net,
+        avg(net_flow) FILTER (WHERE is_weekend)                     AS avg_weekend_net,
+        avg(lowest_running_net)                                     AS avg_lowest_running_net,
+        avg(CASE WHEN net_flow <= -5 THEN 1 ELSE 0 END)             AS share_days_losing_5_plus,
+        avg(CASE WHEN net_flow >= 5 THEN 1 ELSE 0 END)              AS share_days_gaining_5_plus,
         CAST(sum(net_flow) AS BIGINT)                               AS total_net,
         any_value(capacity)                                         AS capacity,
-        round(avg(daily_swing), 2)                                  AS avg_daily_swing,
+        avg(daily_swing)                                            AS avg_daily_swing,
         -- Unknown capacity must stay unknown: without the outer CASE, 845 stations would read as 0% of days.
         CASE WHEN any_value(capacity) IS NOT NULL
-             THEN round(avg(CASE WHEN daily_swing >= capacity THEN 1 ELSE 0 END), 3)
+             THEN avg(CASE WHEN daily_swing >= capacity THEN 1 ELSE 0 END)
         END                                                         AS share_days_swing_over_capacity,
         -- Relative to the station size: 5 bikes are half of a small station and a tenth of a large one.
         -- Stays empty when the capacity is unknown.
@@ -41,8 +43,7 @@ SELECT
     st.station_name,
     st.lat,
     st.lng,
-    s.* EXCLUDE (station_id, share_days_drop_half_capacity),
-    round(s.share_days_drop_half_capacity, 3)                       AS share_days_drop_half_capacity,
+    s.* EXCLUDE (station_id),
     CASE
         WHEN s.avg_daily_net <= -2 THEN 'ends_lower'
         WHEN s.avg_daily_net >= 2  THEN 'ends_higher'

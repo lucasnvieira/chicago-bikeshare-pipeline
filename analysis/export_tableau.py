@@ -34,14 +34,14 @@ SELECT
         WHEN 'ends_higher' THEN 'Enche'
         ELSE 'Equilibrada'
     END                                 AS papel,
-    avg_daily_departures                AS saidas_dia,
-    avg_daily_arrivals                  AS chegadas_dia,
-    avg_daily_net                       AS saldo_dia,
-    avg_weekday_net                     AS saldo_dia_util,
-    avg_weekend_net                     AS saldo_fim_de_semana,
-    avg_lowest_running_net              AS ponto_mais_baixo,
-    avg_daily_swing                     AS variacao_dia,
-    share_days_swing_over_capacity      AS dias_acima_capacidade
+    round(avg_daily_departures, 2)      AS saidas_dia,
+    round(avg_daily_arrivals, 2)        AS chegadas_dia,
+    round(avg_daily_net, 2)             AS saldo_dia,
+    round(avg_weekday_net, 2)           AS saldo_dia_util,
+    round(avg_weekend_net, 2)           AS saldo_fim_de_semana,
+    round(avg_lowest_running_net, 2)    AS ponto_mais_baixo,
+    round(avg_daily_swing, 2)           AS variacao_dia,
+    round(share_days_swing_over_capacity, 3) AS dias_acima_capacidade
 FROM gold.rebalancing_priority
 WHERE avg_daily_departures >= {MIN_DAILY_DEPARTURES}
   AND lat IS NOT NULL
@@ -63,9 +63,9 @@ SELECT
     g.station_id                                            AS id_estacao,
     CASE WHEN g.is_weekend THEN 'Fim de semana' ELSE 'Dia útil' END AS tipo_dia,
     g.flow_hour                                             AS hora,
-    coalesce(p.avg_arrivals, 0)                             AS chegadas,
-    coalesce(p.avg_departures, 0)                           AS saidas,
-    coalesce(p.avg_net_flow, 0)                             AS saldo
+    round(coalesce(p.avg_arrivals, 0), 3)                   AS chegadas,
+    round(coalesce(p.avg_departures, 0), 3)                 AS saidas,
+    round(coalesce(p.avg_net_flow, 0), 3)                   AS saldo
 FROM grade AS g
 LEFT JOIN gold.hourly_profile AS p
     ON p.station_id = g.station_id AND p.is_weekend = g.is_weekend AND p.flow_hour = g.flow_hour

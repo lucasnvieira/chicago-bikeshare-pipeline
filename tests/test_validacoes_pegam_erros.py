@@ -44,6 +44,9 @@ ERROS = {
     "viagem duplicada entre arquivos": (
         "models/silver/trips.sql", "QUALIFY row_number() OVER (PARTITION BY ride_id ORDER BY source_month) = 1", "",
         "unique_trips_ride_id"),
+    "média arredondada antes do corte": (
+        GOLD + "rebalancing_priority.sql", "avg(lowest_running_net) ", "round(avg(lowest_running_net), 2) ",
+        "assert_averages_are_not_rounded"),
     "coluna renomeada sem aviso": (
         GOLD + "daily_ridership.sql", "AS trips,", "AS n_trips,", "daily_ridership"),
     "coluna sem descrição": (

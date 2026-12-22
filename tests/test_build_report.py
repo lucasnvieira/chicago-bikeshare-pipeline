@@ -128,14 +128,14 @@ def test_numeros_do_relatorio(armazem):
 
 
 def test_variacao_media_arredonda_uma_vez(tmp_path):
-    # 11 dias com média exata 93/11 = 8,4545. O dbt guarda 8.45 (2 casas); arredondar esse valor de novo
-    # dava 8.4 no numbers.md e 8,5 na página. As duas saídas partem agora do valor exato.
+    # 11 dias com média exata 93/11 = 8,4545. A Gold guarda o valor exato; quando guardava 8.45,
+    # arredondar de novo dava 8.4 no numbers.md e 8,5 na página.
     caminho = tmp_path / "warehouse.duckdb"
     with duckdb.connect(str(caminho)) as con:
         con.execute(TABELAS)
         con.execute("DELETE FROM gold.station_daily_balance WHERE station_id = 'S2'")
         con.execute("INSERT INTO gold.station_daily_balance SELECT 'S2', unnest([8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 13])")
-        con.execute("UPDATE gold.rebalancing_priority SET avg_daily_swing = 8.45 WHERE station_id = 'S2'")
+        con.execute("UPDATE gold.rebalancing_priority SET avg_daily_swing = 93 / 11.0 WHERE station_id = 'S2'")
     with duckdb.connect(str(caminho), read_only=True) as con:
         tabela = {c["station"]: c["swing"] for c in build_report.site_data(con)["capacity"]}
         linhas = build_report.summary_numbers(con).splitlines()
