@@ -16,6 +16,9 @@ vars:
   # A trip shorter than this is treated as a false start or a re-dock, a common rule for bike-share data.
   min_trip_seconds: 60
   max_trip_seconds: 86400
+  # A station often runs dry when the balance falls by half of its docks on at least this share of days.
+  # Half of the docks: a station that starts the day half full would be empty at that point.
+  runs_dry_min_share_days: 0.25
 
 models:
   chicago_bikeshare:

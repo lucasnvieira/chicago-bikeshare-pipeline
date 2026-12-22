@@ -262,7 +262,7 @@ models:
         config: {meta: {aggregation: sum_across_stations}}
       - name: avg_lowest_running_net
         data_type: DOUBLE
-        description: "Average of the lowest point of each day. Use this one to find stations that run dry."
+        description: "Average of the lowest point of each day. How many bikes the station needs; for the risk of running dry, see share_days_drop_half_capacity."
         config: {meta: {aggregation: none}}
       - name: share_days_losing_5_plus
         data_type: DOUBLE
@@ -288,6 +288,10 @@ models:
         data_type: DOUBLE
         description: "Share of days (0 to 1) in which the swing reached the capacity. Empty when the capacity is unknown."
         config: {meta: {aggregation: none}}
+      - name: share_days_drop_half_capacity
+        data_type: DOUBLE
+        description: "Share of days (0 to 1) in which the balance falls by half of the docks or more. A station that starts such a day half full would run empty. Empty when the capacity is unknown."
+        config: {meta: {aggregation: none}}
       - name: end_of_day_role
         data_type: VARCHAR
         description: "Balance at the end of an average day: ends_lower (-2 or less), ends_higher (+2 or more) or ends_even. Does not say whether the station runs dry during the day."
@@ -295,9 +299,9 @@ models:
         data_tests:
           - accepted_values:
               arguments: {values: ['ends_lower', 'ends_higher', 'ends_even']}
-      - name: drains_during_day
+      - name: often_runs_dry
         data_type: BOOLEAN
-        description: "True when, on an average day, the lowest point is 5 or more bikes below the morning stock."
+        description: "True when share_days_drop_half_capacity is 0.25 or more (at least 1 day in 4). Empty when the capacity is unknown. It is a risk: the real stock is not in the data."
         config: {meta: {aggregation: dimension}}
       - name: imbalance_rank
         data_type: BIGINT

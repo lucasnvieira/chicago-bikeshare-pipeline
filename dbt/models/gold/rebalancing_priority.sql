@@ -28,7 +28,10 @@ summary AS (
         -- Unknown capacity must stay unknown: without the outer CASE, 845 stations would read as 0% of days.
         CASE WHEN any_value(capacity) IS NOT NULL
              THEN round(avg(CASE WHEN daily_swing >= capacity THEN 1 ELSE 0 END), 3)
-        END                                                         AS share_days_swing_over_capacity
+        END                                                         AS share_days_swing_over_capacity,
+        -- Relative to the station size: 5 bikes are half of a small station and a tenth of a large one.
+        -- Stays empty when the capacity is unknown.
+        avg(CAST(-lowest_running_net >= capacity / 2.0 AS INTEGER)) AS share_days_drop_half_capacity
     FROM daily
     GROUP BY station_id
 )
@@ -38,14 +41,15 @@ SELECT
     st.station_name,
     st.lat,
     st.lng,
-    s.* EXCLUDE (station_id),
+    s.* EXCLUDE (station_id, share_days_drop_half_capacity),
+    round(s.share_days_drop_half_capacity, 3)                       AS share_days_drop_half_capacity,
     CASE
         WHEN s.avg_daily_net <= -2 THEN 'ends_lower'
         WHEN s.avg_daily_net >= 2  THEN 'ends_higher'
         ELSE 'ends_even'
     END                                                             AS end_of_day_role,
     -- A station can end the day even and still run dry at noon, so this is a separate column.
-    s.avg_lowest_running_net <= -5                                  AS drains_during_day,
+    s.share_days_drop_half_capacity >= {{ var('runs_dry_min_share_days') }} AS often_runs_dry,
     row_number() OVER (ORDER BY abs(s.avg_daily_net) DESC)          AS imbalance_rank
 FROM summary AS s
 LEFT JOIN {{ ref('stations') }} AS st

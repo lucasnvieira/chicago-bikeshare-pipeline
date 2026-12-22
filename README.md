@@ -37,7 +37,7 @@ O painel no Tableau Public usa duas tabelas agregadas geradas por `analysis/expo
 | gold | `station_hourly_flow` | Saídas e chegadas por estação, dia e hora, só nas horas com movimento |
 | silver | `station_capacity` | Vagas por estação, do feed GBFS |
 | gold | `station_daily_balance` | Saldo do dia, pontos mais baixo e mais alto do saldo acumulado e a variação entre eles |
-| gold | `rebalancing_priority` | Uma linha por estação, com o saldo no fim do dia, se esvazia durante o dia e o ranking |
+| gold | `rebalancing_priority` | Uma linha por estação, com o saldo no fim do dia, com que frequência corre risco de esvaziar e o ranking |
 | gold | `hourly_profile`, `daily_ridership` | Perfis por hora e série diária para o dashboard |
 
 ## Decisões sobre os dados

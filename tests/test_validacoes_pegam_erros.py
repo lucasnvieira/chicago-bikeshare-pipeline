@@ -26,7 +26,7 @@ ERROS = {
         GOLD + "rebalancing_priority.sql", "CASE WHEN any_value(capacity) IS NOT NULL", "CASE WHEN true",
         "priority_keeps_unknown_capacity_and_midday_drain"),
     "queda do meio do dia medida pelo saldo final": (
-        GOLD + "rebalancing_priority.sql", "s.avg_lowest_running_net <= -5", "s.avg_daily_net <= -5",
+        GOLD + "rebalancing_priority.sql", "-lowest_running_net >= capacity / 2.0", "-net_flow >= capacity / 2.0",
         "priority_keeps_unknown_capacity_and_midday_drain"),
     "sinal do saldo invertido": (
         GOLD + "station_hourly_flow.sql", "coalesce(a.arrivals, 0) - coalesce(d.departures, 0)",

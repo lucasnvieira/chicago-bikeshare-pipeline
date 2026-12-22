@@ -5,7 +5,7 @@ unit_tests:
   - name: priority_keeps_unknown_capacity_and_midday_drain
     description: >
       N1 has no capacity, so its share of days over capacity must be empty.
-      M1 ends every day even, but falls 8 bikes below the morning stock: it must be marked as draining.
+      M1 ends every day even, but falls 8 bikes below the morning stock, more than half of its 8 docks: it must be marked as often running dry.
     model: rebalancing_priority
     given:
       - input: ref('station_daily_balance')
@@ -21,8 +21,8 @@ unit_tests:
           - {station_id: M1, station_name: Midday drain}
     expect:
       rows:
-        - {station_id: N1, capacity: null, share_days_swing_over_capacity: null, end_of_day_role: ends_lower, drains_during_day: false}
-        - {station_id: M1, capacity: 8, share_days_swing_over_capacity: 1.0, end_of_day_role: ends_even, drains_during_day: true}
+        - {station_id: N1, capacity: null, share_days_swing_over_capacity: null, share_days_drop_half_capacity: null, end_of_day_role: ends_lower, often_runs_dry: null}
+        - {station_id: M1, capacity: 8, share_days_swing_over_capacity: 1.0, share_days_drop_half_capacity: 1.0, end_of_day_role: ends_even, often_runs_dry: true}
 
   - name: daily_balance_finds_the_lowest_hour
     description: Leaves 3 at 8h, gets 1 back at 10h and 2 at 17h. Lowest point is -3 at 8h, end of day is 0.
