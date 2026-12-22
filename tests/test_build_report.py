@@ -31,8 +31,10 @@ CREATE TABLE staging.stg_trips AS
 SELECT * FROM (VALUES ('r1'), ('r1'), ('r2'), ('r3'), ('r4'), ('r5'), ('r6'), ('r7')) t(ride_id);
 
 -- 7 viagens: 4 válidas (3 elétricas, 1 sem estação na chegada, 3 de membros), 2 curtas e 1 longa.
+-- Sem horário nem estação: o saldo viagem a viagem tem um teste próprio.
 CREATE TABLE silver.trips AS
-SELECT * FROM (VALUES
+SELECT *, CAST(NULL AS TIMESTAMP) AS started_at, CAST(NULL AS TIMESTAMP) AS ended_at,
+       CAST(NULL AS VARCHAR) AS start_station_id, CAST(NULL AS VARCHAR) AS end_station_id FROM (VALUES
     ('r1', 'ok', 'electric_bike', true, true, 'member'),
     ('r2', 'ok', 'electric_bike', true, false, 'member'),
     ('r3', 'ok', 'electric_bike', true, true, 'casual'),
@@ -61,7 +63,7 @@ INSERT INTO gold.rebalancing_priority VALUES
 
 -- Variação de cada dia: S1 passa das 15 vagas em 1 de 2 dias; S2 chega às 7 vagas em 1 de 2 dias.
 CREATE TABLE gold.station_daily_balance AS
-SELECT * FROM (VALUES ('S1', 16), ('S1', 10), ('S2', 7), ('S2', 3), ('S3', 100), ('S4', 9)) t(station_id, daily_swing);
+SELECT *, DATE '2026-01-05' AS flow_date FROM (VALUES ('S1', 16), ('S1', 10), ('S2', 7), ('S2', 3), ('S3', 100), ('S4', 9)) t(station_id, daily_swing);
 
 -- Dias úteis do Loop às 7h e às 16h. O fim de semana e a estação S3 não entram no pêndulo.
 CREATE TABLE gold.hourly_profile (
@@ -103,6 +105,7 @@ def test_numeros_do_relatorio(armazem):
         "- Estações movimentadas (>= 10 saídas/dia): 3",  # o corte inclui a estação com 10 saídas
         "- Delas, caem 5 ou mais bicicletas abaixo do estoque da manhã num dia médio: 2 (67%)",
         "- Dessas 2, com saldo diário entre -2 e +2: 1",
+        "- Com o saldo medido viagem a viagem, e não no fim de cada hora, caem 5 ou mais: 0 (0%)",
         "- Loop (5 estações), dias úteis: pico de entrada +12.0/h, pico de saída -8.0/h",
         "- Capacidade (GBFS, retrato de 2026-12-04): 2 das 3 estações movimentadas",
         "- Dias-estação em que a variação do dia passou da capacidade: 2 de 4 (50.0%)",
@@ -134,13 +137,34 @@ def test_variacao_media_arredonda_uma_vez(tmp_path):
     with duckdb.connect(str(caminho)) as con:
         con.execute(TABELAS)
         con.execute("DELETE FROM gold.station_daily_balance WHERE station_id = 'S2'")
-        con.execute("INSERT INTO gold.station_daily_balance SELECT 'S2', unnest([8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 13])")
+        con.execute("INSERT INTO gold.station_daily_balance SELECT 'S2', unnest([8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 13]), DATE '2026-01-05'")
         con.execute("UPDATE gold.rebalancing_priority SET avg_daily_swing = 93 / 11.0 WHERE station_id = 'S2'")
     with duckdb.connect(str(caminho), read_only=True) as con:
         tabela = {c["station"]: c["swing"] for c in build_report.site_data(con)["capacity"]}
         linhas = build_report.summary_numbers(con).splitlines()
     assert tabela[LOOP_2] == 8.5
     assert f"  - {LOOP_2}: 7 vagas, variação média 8.5, 50.0% dos dias" in linhas
+
+
+def test_saldo_viagem_a_viagem_ve_a_queda_dentro_da_hora():
+    # Janela de 2 dias. No primeiro, saem 10 bicicletas da S1 às 8h05 e voltam 10 às 8h40: o saldo da hora é zero,
+    # mas a queda é de 10, ou 5 por dia na média. A S2 perde 8 (média 4) e a S3 perde 20, mas é pouco movimentada.
+    with duckdb.connect() as con:
+        con.execute("""
+            CREATE SCHEMA silver; CREATE SCHEMA gold;
+            CREATE TABLE gold.station_daily_balance AS
+            SELECT unnest([DATE '2026-01-05', DATE '2026-01-06']) AS flow_date;
+            CREATE TABLE gold.rebalancing_priority AS
+            SELECT * FROM (VALUES ('S1', 10.0), ('S2', 10.0), ('S3', 3.0)) t(station_id, avg_daily_departures);
+            CREATE TABLE silver.trips (quality_flag VARCHAR, start_station_id VARCHAR, end_station_id VARCHAR,
+                                       started_at TIMESTAMP, ended_at TIMESTAMP);
+            INSERT INTO silver.trips SELECT 'ok', 'S1', NULL, '2026-01-05 08:05', '2026-01-05 09:00' FROM range(10);
+            INSERT INTO silver.trips SELECT 'ok', NULL, 'S1', '2026-01-05 08:00', '2026-01-05 08:40' FROM range(10);
+            INSERT INTO silver.trips SELECT 'ok', 'S2', NULL, '2026-01-05 08:05', '2026-01-05 09:00' FROM range(8);
+            INSERT INTO silver.trips SELECT 'too_short', 'S2', NULL, '2026-01-05 08:05', '2026-01-05 08:05' FROM range(9);
+            INSERT INTO silver.trips SELECT 'ok', 'S3', NULL, '2026-01-05 08:05', '2026-01-05 09:00' FROM range(20);
+        """)
+        assert build_report.busy_stations_dipping_by_trip(con) == 1
 
 
 def test_dados_dos_graficos(armazem):
@@ -205,6 +229,7 @@ def numeros_publicados() -> dict[str, str]:
     n["membros"], = achar(r"membros: ([\d.]+)%")
     n["movimentadas"], = achar(r"movimentadas \(>= 10 saídas/dia\): (\d+)")
     n["caem5"], n["caem5_pct"] = achar(r"num dia médio: (\d+) \((\d+)%\)")
+    n["por_viagem"], n["por_viagem_pct"] = achar(r"caem 5 ou mais: (\d+) \((\d+)%\)")
     n["equilibradas"], = achar(r"entre -2 e \+2: (\d+)")
     n["pico_entrada"], n["pico_saida"] = achar(r"pico de entrada \+([\d.]+)/h, pico de saída -([\d.]+)/h")
     n["dias_limite"], n["dias"], n["dias_pct"] = achar(r"capacidade: ([\d,]+) de ([\d,]+) \(([\d.]+)%\)")
@@ -227,6 +252,8 @@ def test_readme_e_paginas_citam_os_numeros_do_numbers_md():
     readme_pt, readme_en = readme.split("## English")
     pagina_pt = (ROOT / "app" / "index.html").read_text(encoding="utf-8")
     pagina_en = (ROOT / "app" / "en" / "index.html").read_text(encoding="utf-8")
+    for texto in (readme_pt, readme_en, pagina_pt, pagina_en):
+        assert f"{n['por_viagem']} " in texto and f"({n['por_viagem_pct']}%)" in texto
     trechos_pt = [
         f"{n['caem5']} ({n['caem5_pct']}%)", f"Em {n['equilibradas']} delas",
         f"Das {n['movimentadas']} estações movimentadas",

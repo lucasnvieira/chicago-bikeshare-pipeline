@@ -69,6 +69,36 @@ def fmt(value, spec: str) -> str:
     return "n/d" if value is None else format(value, spec)
 
 
+def busy_stations_dipping_by_trip(con: duckdb.DuckDBPyConnection) -> int:
+    """Busy stations that fall 5 or more bikes on an average day when the balance moves at every trip.
+
+    The gold layer adds the trips up by hour, so a dip that recovers within the hour does not show there.
+    """
+    return con.execute(
+        f"""WITH window_days AS (
+            SELECT min(flow_date) AS first_day, max(flow_date) AS last_day FROM gold.station_daily_balance
+        ),
+        moves AS (
+            SELECT start_station_id AS station_id, started_at AS moved_at, -1 AS bikes FROM silver.trips
+            WHERE quality_flag = 'ok' AND start_station_id IS NOT NULL
+            UNION ALL
+            SELECT end_station_id, ended_at, 1 FROM silver.trips
+            WHERE quality_flag = 'ok' AND end_station_id IS NOT NULL
+        ),
+        balance AS (
+            -- Default frame: moves at the same instant are added together.
+            SELECT station_id, CAST(moved_at AS DATE) AS day,
+                   sum(bikes) OVER (PARTITION BY station_id, CAST(moved_at AS DATE) ORDER BY moved_at) AS running
+            FROM moves, window_days WHERE CAST(moved_at AS DATE) BETWEEN first_day AND last_day
+        ),
+        lowest AS (SELECT station_id, day, least(min(running), 0) AS low FROM balance GROUP BY ALL)
+        SELECT count(*) FROM (
+            SELECT r.station_id FROM lowest JOIN gold.rebalancing_priority AS r USING (station_id)
+            WHERE r.avg_daily_departures >= {BUSY_DEPARTURES}
+            GROUP BY r.station_id HAVING sum(low) / (SELECT last_day - first_day + 1 FROM window_days) <= -5)"""
+    ).fetchone()[0]
+
+
 def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
     """Every number used in the README and the report, computed from the warehouse."""
     one = lambda sql: con.execute(sql).fetchone()  # noqa: E731
@@ -87,6 +117,7 @@ def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
         WHERE avg_daily_departures >= {BUSY_DEPARTURES} AND avg_lowest_running_net <= -5
           AND abs(avg_daily_net) < 2"""
     )
+    dip5_by_trip = busy_stations_dipping_by_trip(con)
     ebike, dockless = one(
         """SELECT avg(CASE WHEN rideable_type = 'electric_bike' THEN 1 ELSE 0 END),
                   avg(CASE WHEN NOT has_start_station OR NOT has_end_station THEN 1 ELSE 0 END)
@@ -141,6 +172,7 @@ def summary_numbers(con: duckdb.DuckDBPyConnection) -> str:
         f"- Estações movimentadas (>= {BUSY_DEPARTURES} saídas/dia): {busy}",
         f"- Delas, caem 5 ou mais bicicletas abaixo do estoque da manhã num dia médio: {dip5} ({fmt(ratio(dip5, busy), '.0%')})",
         f"- Dessas {dip5}, com saldo diário entre -2 e +2: {dip5_balanced}",
+        f"- Com o saldo medido viagem a viagem, e não no fim de cada hora, caem 5 ou mais: {dip5_by_trip} ({fmt(ratio(dip5_by_trip, busy), '.0%')})",
         f"- Loop (5 estações), dias úteis: pico de entrada {fmt(peak_in, '+.1f')}/h, pico de saída {fmt(peak_out, '+.1f')}/h",
         f"- Capacidade (GBFS, retrato de {fmt(snapshot, '%Y-%m-%d')}): {with_cap} das {busy} estações movimentadas",
         f"- Dias-estação em que a variação do dia passou da capacidade: {swing_days:,} de {all_days:,} ({fmt(ratio(swing_days, all_days), '.1%')})",

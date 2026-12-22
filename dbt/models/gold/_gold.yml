@@ -121,7 +121,7 @@ models:
         config: {meta: {aggregation: sum}}
 
   - name: station_daily_balance
-    description: "One row per station and day, including days without movement. Shows customer trips only, not the bikes moved by truck nor the real stock."
+    description: "One row per station and day, including days without movement. The running balance is measured at the end of each hour, so a dip that recovers within the hour does not show. Customer trips only, not the bikes moved by truck nor the real stock."
     config:
       contract: {enforced: true}
     data_tests:
@@ -158,7 +158,7 @@ models:
         config: {meta: {aggregation: sum}}
       - name: lowest_running_net
         data_type: BIGINT
-        description: "Lowest point of the running balance (0 if the station never went below its starting stock). It is how many bikes the station needs in the morning."
+        description: "Lowest point of the running balance at the end of an hour (0 if the station never went below its starting stock). It is how many bikes the station needs in the morning."
         config: {meta: {aggregation: average}}
       - name: lowest_hour
         data_type: BIGINT
@@ -166,7 +166,7 @@ models:
         config: {meta: {aggregation: dimension}}
       - name: highest_running_net
         data_type: BIGINT
-        description: "Highest point of the running balance (0 if it never went above the starting stock)."
+        description: "Highest point of the running balance at the end of an hour (0 if it never went above the starting stock)."
         config: {meta: {aggregation: average}}
       - name: daily_swing
         data_type: BIGINT
@@ -262,7 +262,7 @@ models:
         config: {meta: {aggregation: sum_across_stations}}
       - name: avg_lowest_running_net
         data_type: DOUBLE
-        description: "Average of the lowest point of each day. How many bikes the station needs; for the risk of running dry, see share_days_drop_half_capacity."
+        description: "Average of the lowest point of each day, measured at the end of each hour. How many bikes the station needs; for the risk of running dry, see share_days_drop_half_capacity."
         config: {meta: {aggregation: none}}
       - name: share_days_losing_5_plus
         data_type: DOUBLE

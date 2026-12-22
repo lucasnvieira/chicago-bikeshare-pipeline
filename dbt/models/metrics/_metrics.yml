@@ -58,7 +58,7 @@ semantic_models:
       - {name: window_start, type: time, expr: "CAST('{{ var('window_start') }}' AS DATE)", type_params: {time_granularity: day}, description: "Start of the window. Not useful as a filter."}
       - {name: station_name, type: categorical, description: "Most used name of the station."}
       - {name: is_busy, type: categorical, expr: avg_daily_departures >= 10, description: "True with 10 or more departures on an average day."}
-      - {name: dips_5_plus, type: categorical, expr: avg_lowest_running_net <= -5, description: "True when, on an average day, the balance falls 5 or more bikes below the morning stock."}
+      - {name: dips_5_plus, type: categorical, expr: avg_lowest_running_net <= -5, description: "True when, on an average day, the balance at the end of some hour falls 5 or more bikes below the morning stock."}
       - {name: end_of_day_role, type: categorical, description: "ends_lower, ends_higher or ends_even. Does not say whether the station runs dry during the day."}
       - {name: often_runs_dry, type: categorical, description: "True when the balance falls by half of the docks on at least 1 day in 4. Empty when the capacity is unknown."}
       - {name: capacity_known, type: categorical, expr: capacity IS NOT NULL, description: "False when the number of docks is unknown."}
@@ -107,7 +107,7 @@ metrics:
     type_params: {measure: station_count}
   - name: average_lowest_balance
     label: Lowest balance of an average day (bikes)
-    description: "Average over days of the lowest point of the running balance. Negative: how many bikes the station falls below its morning stock during the day. Read it by station."
+    description: "Average over days of the lowest point of the running balance, measured at the end of each hour. Negative: how many bikes the station falls below its morning stock during the day. Read it by station."
     type: simple
     type_params: {measure: lowest_balance_avg}
   - name: average_end_of_day_balance

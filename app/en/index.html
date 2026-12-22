@@ -88,7 +88,7 @@
       <p class="mono numero">03</p>
       <div class="passo-corpo">
         <h2>The end-of-day balance is misleading</h2>
-        <p>The simplest way to measure imbalance is to compare arrivals and departures over the day. But a station can lose 14 bikes by the afternoon and get almost all of them back at night, and someone who arrived in the middle of the day may have found it empty. So I added up the flow hour by hour and kept the lowest point of each day.</p>
+        <p>The simplest way to measure imbalance is to compare arrivals and departures over the day. But a station can lose 14 bikes by the afternoon and get almost all of them back at night, and someone who arrived in the middle of the day may have found it empty. So I added up the flow hour by hour and kept the lowest point of each day, measured at the end of each hour.</p>
         <p>Of the 424 busy stations, 125 (29%) fall 5 or more bikes below their morning stock on an average day. Of these, 108 have a daily net between −2 and +2: a daily balance report would call them balanced.</p>
         <div class="grafico">
           <div class="area-grafico" id="queda-grafico"></div>
@@ -145,6 +145,7 @@
         <ul>
           <li>Capacity comes from a current snapshot of the GBFS feed (December 2026). A station that changed size during the year may look distorted.</li>
           <li>The rebalancing the operator already does is not in the data. The result shows the need for rebalancing, not the real stock at each hour.</li>
+          <li>The balance is measured at the end of each hour, so a dip that recovers within the same hour does not show. Trip by trip, 143 of the 424 busy stations (34%) fall 5 or more bikes, instead of 125 (29%).</li>
           <li>A forecasting model by station and hour would allow planning the next day's route.</li>
           <li>To explore station by station, I built an <a href="https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing">interactive dashboard on Tableau Public</a> with the map, the hourly profile and the list of stations that reach the limit. It uses aggregate tables from the gold layer, with no individual trips, and data download is turned off. The same dashboard could be rebuilt in Power BI or Looker.</li>
           <li>I had done similar projects in the cloud before (Azure Synapse, Azure Databricks and an Apache Iceberg lakehouse on AWS). Here I used a local, open stack that anyone can reproduce without a cloud account.</li>

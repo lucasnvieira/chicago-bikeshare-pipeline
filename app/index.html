@@ -88,7 +88,7 @@
       <p class="mono numero">03</p>
       <div class="passo-corpo">
         <h2>O saldo do fim do dia engana</h2>
-        <p>A forma mais simples de medir desequilíbrio é comparar chegadas e saídas no dia. Só que uma estação pode perder 14 bicicletas até a tarde e recuperar quase tudo à noite, e quem chegou no meio do dia pode ter encontrado a estação vazia. Por isso somei o fluxo hora a hora e guardei o ponto mais baixo de cada dia.</p>
+        <p>A forma mais simples de medir desequilíbrio é comparar chegadas e saídas no dia. Só que uma estação pode perder 14 bicicletas até a tarde e recuperar quase tudo à noite, e quem chegou no meio do dia pode ter encontrado a estação vazia. Por isso somei o fluxo hora a hora e guardei o ponto mais baixo de cada dia, medido no fim de cada hora.</p>
         <p>Das 424 estações movimentadas, 125 (29%) ficam 5 ou mais bicicletas abaixo do estoque da manhã num dia médio. Dessas, 108 têm saldo diário entre −2 e +2: um relatório de saldo diário as marcaria como equilibradas.</p>
         <div class="grafico">
           <div class="area-grafico" id="queda-grafico"></div>
@@ -145,6 +145,7 @@
         <ul>
           <li>A capacidade vem de um retrato atual do feed GBFS (dezembro de 2026). Uma estação que mudou de tamanho durante o ano pode aparecer distorcida.</li>
           <li>A reposição que a operação já faz não aparece nos dados. O resultado mostra a necessidade de reposição, não o estoque real de cada hora.</li>
+          <li>O saldo é medido no fim de cada hora, então uma queda que se recupera dentro da mesma hora não aparece. Viagem a viagem, 143 das 424 estações movimentadas (34%) caem 5 ou mais bicicletas, em vez de 125 (29%).</li>
           <li>Um modelo de previsão por estação e hora permitiria planejar a rota do dia seguinte.</li>
           <li>Para explorar estação por estação, montei um <a href="https://public.tableau.com/app/profile/lucas.vieira7949/viz/chicago_bikeshare_rebalancing/Chicagobikerebalancing">painel interativo no Tableau Public</a> com o mapa, o perfil por hora e a lista de estações que chegam ao limite. Ele usa tabelas agregadas da camada gold, sem viagens individuais, e o download dos dados está desligado. O mesmo painel poderia ser reproduzido em Power BI ou Looker.</li>
           <li>Já tinha feito projetos parecidos na nuvem (Azure Synapse, Azure Databricks e um lakehouse com Apache Iceberg na AWS). Aqui usei uma stack local e aberta, que qualquer pessoa reproduz sem conta de nuvem.</li>

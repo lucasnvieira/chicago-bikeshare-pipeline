@@ -15,6 +15,7 @@
 - Estações movimentadas (>= 10 saídas/dia): 424
 - Delas, caem 5 ou mais bicicletas abaixo do estoque da manhã num dia médio: 125 (29%)
 - Dessas 125, com saldo diário entre -2 e +2: 108
+- Com o saldo medido viagem a viagem, e não no fim de cada hora, caem 5 ou mais: 143 (34%)
 - Loop (5 estações), dias úteis: pico de entrada +39.6/h, pico de saída -29.3/h
 - Capacidade (GBFS, retrato de 2026-12-04): 420 das 424 estações movimentadas
 - Dias-estação em que a variação do dia passou da capacidade: 2,949 de 153,300 (1.9%)
