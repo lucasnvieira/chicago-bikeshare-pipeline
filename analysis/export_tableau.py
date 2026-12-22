@@ -39,7 +39,8 @@ SELECT
     round(avg_daily_net, 2)             AS saldo_dia,
     round(avg_weekday_net, 2)           AS saldo_dia_util,
     round(avg_weekend_net, 2)           AS saldo_fim_de_semana,
-    round(avg_lowest_running_net, 2)    AS ponto_mais_baixo,
+    -- Not rounded: the workbook compares it with -5, and -4.997 would round into the group.
+    avg_lowest_running_net              AS ponto_mais_baixo,
     round(avg_daily_swing, 2)           AS variacao_dia,
     round(share_days_swing_over_capacity, 3) AS dias_acima_capacidade
 FROM gold.rebalancing_priority
