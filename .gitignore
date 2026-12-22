@@ -3,6 +3,7 @@ data/
 *.csv
 *.json
 !.github/**/*.json
+!agent_eval/questions.json
 *.duckdb
 *.duckdb.wal
 

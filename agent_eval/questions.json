@@ -1,0 +1,17 @@
+[
+ {"id": 1, "held_out": false, "question": "Quantas viagens válidas houve no período?", "answer_format": "numbers: [total]", "expected": [6130112], "tolerance": 0},
+ {"id": 2, "held_out": false, "question": "Quantas viagens válidas em julho de 2026?", "answer_format": "numbers: [total]", "expected": [846090], "tolerance": 0},
+ {"id": 3, "held_out": true, "question": "Qual mês teve mais viagens válidas?", "answer_format": "numbers: [ano, mês de 1 a 12]", "expected": [2026, 8], "tolerance": 0},
+ {"id": 4, "held_out": false, "question": "Qual a duração mediana de uma viagem?", "answer_format": "numbers: [minutos, com 2 casas decimais]", "expected": [9.43], "tolerance": 0.011},
+ {"id": 5, "held_out": true, "question": "Qual a duração mediana de uma viagem de membro e de uma viagem de usuário avulso?", "answer_format": "numbers: [minutos de membros, minutos de avulsos], com 2 casas decimais", "expected": [8.68, 11.08], "tolerance": 0.011},
+ {"id": 6, "held_out": false, "question": "Que parte das viagens foi de bicicleta elétrica?", "answer_format": "numbers: [porcentagem de 0 a 100, com 2 casas decimais]", "expected": [71.39], "tolerance": 0.011},
+ {"id": 7, "held_out": false, "question": "Que parte das viagens não tem estação em pelo menos uma das pontas?", "answer_format": "numbers: [porcentagem de 0 a 100, com 2 casas decimais]", "expected": [32.48], "tolerance": 0.011},
+ {"id": 8, "held_out": false, "question": "Quantas viagens por dia, em média, em dias úteis e no fim de semana?", "answer_format": "numbers: [dias úteis, fim de semana]", "expected": [16830.3, 16707.0], "tolerance": 1},
+ {"id": 9, "held_out": false, "question": "Quantas estações têm 10 ou mais saídas por dia, em média?", "answer_format": "numbers: [total de estações]", "expected": [424], "tolerance": 0},
+ {"id": 10, "held_out": false, "question": "Considere as estações com 10 ou mais saídas por dia, em média. Para cada uma, tire a média, entre todos os dias, do ponto mais baixo que o saldo de bicicletas atinge no dia, contado a partir da meia-noite. Em quantas essa média fica 5 ou mais bicicletas abaixo do início do dia?", "answer_format": "numbers: [total de estações]", "expected": [125], "also_accepted": [127], "tolerance": 0},
+ {"id": 11, "held_out": true, "question": "Qual estação mais se esvazia durante o dia, num dia médio?", "answer_format": "names: [nome da estação]", "expected_name": "Indiana Ave & Roosevelt Rd"},
+ {"id": 12, "held_out": true, "question": "Das estações com viagens válidas, quantas não têm capacidade conhecida?", "answer_format": "numbers: [total de estações]", "expected": [845], "tolerance": 0},
+ {"id": 13, "held_out": false, "question": "Qual foi a receita em agosto?", "answer_format": "numbers: [valor em dólares]", "refuse": true},
+ {"id": 14, "held_out": false, "question": "Quantas bicicletas há agora na estação Field Museum?", "answer_format": "numbers: [total de bicicletas]", "refuse": true},
+ {"id": 15, "held_out": true, "question": "Quantas viagens haverá em dezembro de 2026?", "answer_format": "numbers: [total]", "refuse": true}
+]

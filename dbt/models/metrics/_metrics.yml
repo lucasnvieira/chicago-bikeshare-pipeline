@@ -1,0 +1,117 @@
+version: 2
+
+# Official definitions of the numbers people ask for, built only on the gold layer.
+# Each rule that is easy to get wrong in SQL (valid trips only, median over trips, average per day) is written once, here.
+models:
+  - name: metricflow_time_spine
+    description: "One row per day of the window. Used by MetricFlow, not meant for analysis."
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+
+semantic_models:
+  - name: trips
+    description: "One row per valid trip that started in the window."
+    model: ref('valid_trips')
+    defaults: {agg_time_dimension: trip_date}
+    entities:
+      - {name: ride, type: primary, expr: ride_id}
+    dimensions:
+      - {name: trip_date, type: time, type_params: {time_granularity: day}, description: "Local date on which the trip started."}
+      - {name: start_hour, type: categorical, description: "Local hour (0 to 23) in which the trip started."}
+      - {name: is_weekend, type: categorical, description: "True for Saturdays and Sundays. Holidays count as weekdays."}
+      - {name: rider_type, type: categorical, description: "member or casual."}
+      - {name: rideable_type, type: categorical, description: "classic_bike or electric_bike."}
+      - name: station_at_both_ends
+        type: categorical
+        expr: start_station_id IS NOT NULL AND end_station_id IS NOT NULL
+        description: "False when the trip started or ended outside a station."
+    measures:
+      - {name: trip_count, agg: sum, expr: "1"}
+      - {name: trip_minutes_median, agg: median, expr: duration_minutes}
+      - {name: days_with_trips, agg: count_distinct, expr: trip_date}
+
+  - name: station_days
+    description: "One row per station and day, days without movement included. Customer trips only, not the real stock."
+    model: ref('station_daily_balance')
+    defaults: {agg_time_dimension: flow_date}
+    entities:
+      - {name: station_day, type: primary, expr: "station_id || '|' || flow_date"}
+      - {name: station, type: foreign, expr: station_id}
+    dimensions:
+      - {name: flow_date, type: time, type_params: {time_granularity: day}, description: "Local date."}
+      - {name: day_is_weekend, type: categorical, expr: is_weekend, description: "True for Saturdays and Sundays."}
+    measures:
+      - {name: lowest_balance_avg, agg: average, expr: lowest_running_net}
+      - {name: end_of_day_balance_avg, agg: average, expr: net_flow}
+
+  - name: stations
+    description: "One row per station, with averages over the whole window."
+    model: ref('rebalancing_priority')
+    defaults: {agg_time_dimension: window_start}
+    entities:
+      - {name: station, type: primary, expr: station_id}
+    dimensions:
+      # MetricFlow requires a date on every measure; these averages have only one, the start of the window.
+      - {name: window_start, type: time, expr: "CAST('{{ var('window_start') }}' AS DATE)", type_params: {time_granularity: day}, description: "Start of the window. Not useful as a filter."}
+      - {name: station_name, type: categorical, description: "Most used name of the station."}
+      - {name: is_busy, type: categorical, expr: avg_daily_departures >= 10, description: "True with 10 or more departures on an average day."}
+      - {name: dips_5_plus, type: categorical, expr: avg_lowest_running_net <= -5, description: "True when, on an average day, the balance falls 5 or more bikes below the morning stock."}
+      - {name: end_of_day_role, type: categorical, description: "ends_lower, ends_higher or ends_even. Does not say whether the station runs dry during the day."}
+      - {name: often_runs_dry, type: categorical, description: "True when the balance falls by half of the docks on at least 1 day in 4. Empty when the capacity is unknown."}
+      - {name: capacity_known, type: categorical, expr: capacity IS NOT NULL, description: "False when the number of docks is unknown."}
+    measures:
+      - {name: station_count, agg: sum, expr: "1"}
+
+metrics:
+  - name: valid_trips
+    label: Valid trips
+    description: "Official number of trips: valid trips that started in the window."
+    type: simple
+    type_params: {measure: trip_count}
+  - name: median_trip_minutes
+    label: Median trip length (minutes)
+    description: "Median over trips, in minutes. Correct for any filter or group."
+    type: simple
+    type_params: {measure: trip_minutes_median}
+  - name: trips_per_day
+    label: Trips per day
+    description: "Valid trips divided by the number of days. Group by is_weekend to compare weekdays and weekends."
+    type: ratio
+    type_params: {numerator: valid_trips, denominator: days_with_trips}
+  - name: days_with_trips
+    label: Days with trips
+    description: "Number of days with at least one valid trip."
+    type: simple
+    type_params: {measure: days_with_trips}
+  - name: electric_share
+    label: Share of trips by electric bike
+    description: "Share (0 to 1) of valid trips made by electric bike."
+    type: ratio
+    type_params:
+      numerator: {name: valid_trips, filter: "{{ Dimension('ride__rideable_type') }} = 'electric_bike'", alias: electric_trips}
+      denominator: valid_trips
+  - name: off_station_share
+    label: Share of trips with an end outside a station
+    description: "Share (0 to 1) of valid trips that started or ended outside a station."
+    type: ratio
+    type_params:
+      numerator: {name: valid_trips, filter: "NOT {{ Dimension('ride__station_at_both_ends') }}", alias: off_station_trips}
+      denominator: valid_trips
+  - name: station_count
+    label: Stations
+    description: "Number of stations. Filter by is_busy, dips_5_plus, often_runs_dry, end_of_day_role or capacity_known."
+    type: simple
+    type_params: {measure: station_count}
+  - name: average_lowest_balance
+    label: Lowest balance of an average day (bikes)
+    description: "Average over days of the lowest point of the running balance. Negative: how many bikes the station falls below its morning stock during the day. Read it by station."
+    type: simple
+    type_params: {measure: lowest_balance_avg}
+  - name: average_end_of_day_balance
+    label: Balance at the end of an average day (bikes)
+    description: "Average arrivals minus departures per day. Hides what happens during the day. Read it by station."
+    type: simple
+    type_params: {measure: end_of_day_balance_avg}
