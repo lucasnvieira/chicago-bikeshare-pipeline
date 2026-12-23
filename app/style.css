@@ -322,7 +322,7 @@ pre, code { font-variant-ligatures: none; }
 .area-mapa svg { display: block; width: 100%; height: auto; }
 .estacao { stroke: var(--superficie); stroke-width: 1; }
 .estacao.hidden { fill: var(--s-amsterdam); }
-.estacao.visible { fill: var(--s-campinas); }
+.estacao.visible { fill: var(--s-global); }
 .estacao.other { fill: var(--cinza-mapa); stroke: none; }
 .lago { fill: var(--texto-3); font-size: 13px; font-style: italic; }
 .bairro { fill: var(--texto-2); font-size: 12px; }
@@ -331,6 +331,7 @@ pre, code { font-variant-ligatures: none; }
 .numeros-mapa b { display: block; font-family: var(--fonte-titulo); font-size: 2rem; line-height: 1.1; }
 .numeros-mapa span { display: flex; align-items: baseline; gap: 0.5rem; color: var(--texto-2); font-size: 0.95rem; }
 .numeros-mapa .chave { width: 11px; height: 11px; border-radius: 50%; }
+.numeros-mapa .chave.global { width: 10px; height: 10px; border-radius: 0; transform: rotate(45deg); }
 .numeros-mapa .chave.outras { background: var(--cinza-mapa); }
 @media (max-width: 600px) {
   .mapa-queda { grid-template-columns: 1fr; }

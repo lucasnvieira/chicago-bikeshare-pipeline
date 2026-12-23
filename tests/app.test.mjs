@@ -71,7 +71,9 @@ for (const lang of ["pt-BR", "en"]) {
 
 test("mapa: só as três estações de Evanston ficam fora do recorte, e nenhuma cai 5 ou mais", () => {
   const { blocos, dados } = renderiza("pt-BR");
-  const pontos = blocos["mapa-estacoes"].todos("circle");
+  const losangos = blocos["mapa-estacoes"].todos("path");
+  const pontos = [...blocos["mapa-estacoes"].todos("circle"), ...losangos];
+  assert.ok(losangos.length > 0 && losangos.every((p) => p.attrs.class === "estacao visible"));
   const conta = (grupo) => pontos.filter((p) => p.attrs.class === `estacao ${grupo}`).length;
   assert.equal(dados.stations.length - pontos.length, 3);
   for (const grupo of ["hidden", "visible"]) assert.equal(conta(grupo), dados.stations.filter((s) => s.group === grupo).length);

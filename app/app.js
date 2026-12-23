@@ -105,12 +105,13 @@ function stationMap(container) {
   };
   place("Loop", 41.8765, -87.6035, "start");
   place("Hyde Park", 41.7935, -87.6115, "end");
-  const order = ["other", "visible", "hidden"];
+  const order = ["other", "hidden", "visible"];
   for (const r of [...rows].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group))) {
-    const dot = svg("circle", {
-      cx: (pad + (r.lng - west) * k * scale).toFixed(1), cy: (pad + (north - r.lat) * scale).toFixed(1),
-      r: r.group === "other" ? 3 : 5.5, class: `estacao ${r.group}`,
-    }, root);
+    const x = (pad + (r.lng - west) * k * scale).toFixed(1), y = (pad + (north - r.lat) * scale).toFixed(1);
+    // A dark diamond, as in the Tableau dashboard, so the group does not depend on color alone.
+    const dot = r.group === "visible"
+      ? svg("path", { d: `M${x} ${y}m0-7l7 7l-7 7l-7-7z`, class: "estacao visible" }, root)
+      : svg("circle", { cx: x, cy: y, r: r.group === "other" ? 3 : 5.5, class: `estacao ${r.group}` }, root);
     tip(dot, T.mapTip(r.station, signed(r.low), signed(r.net)));
   }
 }
