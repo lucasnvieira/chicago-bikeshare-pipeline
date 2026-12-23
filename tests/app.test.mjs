@@ -30,7 +30,7 @@ function renderiza(lang, prefereEscuro = false) {
   const html = new Elemento("html");
   html.lang = lang;
   const botao = new Elemento("button");
-  const blocos = Object.fromEntries(["pendulo", "queda-grafico", "mensal", "tabela-capacidade"].map((id) => [id, new Elemento("div")]));
+  const blocos = Object.fromEntries(["pendulo", "mapa-estacoes", "queda-grafico", "mensal", "tabela-capacidade"].map((id) => [id, new Elemento("div")]));
   const guardado = {};
   const ctx = {
     document: {
@@ -53,7 +53,7 @@ function renderiza(lang, prefereEscuro = false) {
 const titulos = (bloco) => bloco.todos("title").map((t) => t.textContent);
 
 for (const lang of ["pt-BR", "en"]) {
-  test(`desenha os três gráficos e a tabela com os dados publicados (${lang})`, () => {
+  test(`desenha o mapa, os três gráficos e a tabela com os dados publicados (${lang})`, () => {
     const { blocos, dados } = renderiza(lang);
     assert.equal(blocos.pendulo.todos("rect").length, dados.pendulum.length);
     assert.equal(dados.pendulum.length, 24);
@@ -62,12 +62,23 @@ for (const lang of ["pt-BR", "en"]) {
     const linhas = blocos["tabela-capacidade"].todos("tr");
     assert.equal(linhas.length, dados.capacity.length);
     assert.deepEqual(linhas.map((tr) => tr.children[0].textContent), Array.from(dados.capacity, (r) => r.station));
-    for (const svg of ["pendulo", "queda-grafico", "mensal"].map((id) => blocos[id].children[0])) {
+    for (const svg of ["pendulo", "mapa-estacoes", "queda-grafico", "mensal"].map((id) => blocos[id].children[0])) {
       assert.equal(svg.attrs.role, "img");
       assert.ok(svg.attrs["aria-label"].length > 10);
     }
   });
 }
+
+test("mapa: só as três estações de Evanston ficam fora do recorte, e nenhuma cai 5 ou mais", () => {
+  const { blocos, dados } = renderiza("pt-BR");
+  const losangos = blocos["mapa-estacoes"].todos("path");
+  const pontos = [...blocos["mapa-estacoes"].todos("circle"), ...losangos];
+  assert.ok(losangos.length > 0 && losangos.every((p) => p.attrs.class === "estacao visible"));
+  const conta = (grupo) => pontos.filter((p) => p.attrs.class === `estacao ${grupo}`).length;
+  assert.equal(dados.stations.length - pontos.length, 3);
+  for (const grupo of ["hidden", "visible"]) assert.equal(conta(grupo), dados.stations.filter((s) => s.group === grupo).length);
+  assert.ok(titulos(blocos["mapa-estacoes"]).includes("Indiana Ave & Roosevelt Rd: ponto mais baixo −14,4, saldo no fim do dia −2,7"));
+});
 
 test("usa vírgula decimal e sinal de menos em português", () => {
   const { blocos } = renderiza("pt-BR");

@@ -53,13 +53,13 @@ SELECT TIMESTAMP '2026-12-04 05:00:00' AS capacity_snapshot_utc;
 -- S1 e S2 são do Loop. S3 tem a maior queda, mas poucas saídas. S4 não tem capacidade no GBFS.
 -- Tipos como os do dbt: médias em DOUBLE e capacidade inteira. A variação média é a dos dias abaixo.
 CREATE TABLE gold.rebalancing_priority (
-    station_id VARCHAR, station_name VARCHAR, avg_daily_departures DOUBLE, avg_daily_net DOUBLE,
+    station_id VARCHAR, station_name VARCHAR, lat DOUBLE, lng DOUBLE, avg_daily_departures DOUBLE, avg_daily_net DOUBLE,
     avg_lowest_running_net DOUBLE, capacity BIGINT, avg_daily_swing DOUBLE, share_days_swing_over_capacity DOUBLE);
 INSERT INTO gold.rebalancing_priority VALUES
-    ('S1', '{LOOP_1}',            20.0, -1.0, -8.0, 15,   13.0, 0.30),
-    ('S2', '{LOOP_2}',            12.0,  3.0, -2.0, 7,     5.0, 0.50),
-    ('S3', 'Estacao Calma',        3.0,  0.5, -9.0, 20,  100.0, 0.00),
-    ('S4', 'Estacao Sem Vagas',   10.0, -2.5, -5.0, NULL,  9.0, 0.00);
+    ('S1', '{LOOP_1}',            41.88, -87.63, 20.0, -1.0, -8.0, 15,   13.0, 0.30),
+    ('S2', '{LOOP_2}',            41.88, -87.63, 12.0,  3.0, -2.0, 7,     5.0, 0.50),
+    ('S3', 'Estacao Calma',       41.90, -87.70,  3.0,  0.5, -9.0, 20,  100.0, 0.00),
+    ('S4', 'Estacao Sem Vagas',   41.80, -87.60, 10.0, -2.5, -5.0, NULL,  9.0, 0.00);
 
 -- Variação de cada dia: S1 passa das 15 vagas em 1 de 2 dias; S2 chega às 7 vagas em 1 de 2 dias.
 CREATE TABLE gold.station_daily_balance AS
@@ -174,6 +174,9 @@ def test_dados_dos_graficos(armazem):
         {"hour": 7, "arrivals": 15.0, "departures": 3.0, "net": 12.0},
         {"hour": 16, "arrivals": 2.0, "departures": 10.0, "net": -8.0},
     ]
+    # A S3 é pouco movimentada. A S1 cai 8 e termina em -1 (o saldo do dia esconde); a S4 cai 5 e termina em -2,5.
+    assert [(s["station"], s["group"]) for s in dados["stations"]] == [
+        (LOOP_1, "hidden"), (LOOP_2, "other"), ("Estacao Sem Vagas", "visible")]
     assert [d["station"] for d in dados["dip"]] == [LOOP_1, "Estacao Sem Vagas", LOOP_2]
     assert dados["dip"][0] == {"station": LOOP_1, "net": -1.0, "low": -8.0, "capacity": 15}
     assert [c["station"] for c in dados["capacity"]][:2] == [LOOP_2, LOOP_1]
@@ -201,7 +204,7 @@ def test_main_grava_data_js_numbers_md_e_exportacoes(armazem, tmp_path, monkeypa
     json_bruto = texto.splitlines()[1]
     assert json_bruto.startswith(prefixo) and json_bruto.endswith(";")
     dados = json.loads(json_bruto[len(prefixo):-1])
-    assert set(dados) == {"pendulum", "dip", "capacity", "monthly"}
+    assert set(dados) == {"pendulum", "stations", "dip", "capacity", "monthly"}
     assert (raiz / "analysis" / "numbers.md").read_text(encoding="utf-8").startswith("# Números do relatório")
     exportados = sorted(p.name for p in (raiz / "data" / "exports").iterdir())
     assert exportados == [f"{t}.parquet" for t in sorted(
@@ -286,6 +289,19 @@ def test_readme_e_paginas_citam_os_numeros_do_numbers_md():
                    f"up to {n['pico_entrada']} more bikes", f"{n['com_viagens']} stations with trips",
                    f"has {n['pior_vagas']} docks and went over the limit on {n['pior_limite']}% of days"]:
         assert trecho in pagina_en, trecho
+
+
+def test_mapa_da_pagina_bate_com_o_numbers_md():
+    """Os números ao lado do mapa são a contagem dos pontos do data.js e somam as estações do numbers.md."""
+    n = numeros_publicados()
+    js = (ROOT / "app" / "data.js").read_text(encoding="utf-8").splitlines()[1]
+    grupos = [s["group"] for s in json.loads(js[len("window.BIKES = "):-1])["stations"]]
+    conta = [grupos.count(g) for g in ("hidden", "visible", "other")]
+    assert (len(grupos), conta[0] + conta[1], conta[0]) == (int(n["movimentadas"]), int(n["caem5"]), int(n["equilibradas"]))
+    for pagina in ("app/index.html", "app/en/index.html"):
+        html = (ROOT / pagina).read_text(encoding="utf-8")
+        lista = html.split('class="numeros-mapa"')[1].split("</ul>")[0]
+        assert [int(v) for v in re.findall(r"<b>(\d+)</b>", lista)] == conta, pagina
 
 
 def test_tabela_de_capacidade_da_pagina_bate_com_o_numbers_md():
