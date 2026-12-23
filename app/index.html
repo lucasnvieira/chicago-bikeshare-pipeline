@@ -107,6 +107,15 @@
         <h2>O saldo do fim do dia engana</h2>
         <p>A forma mais simples de medir desequilíbrio é comparar chegadas e saídas no dia. Só que uma estação pode perder 14 bicicletas até a tarde e recuperar quase tudo à noite, e quem chegou no meio do dia pode ter encontrado a estação vazia. Por isso somei o fluxo hora a hora e guardei o ponto mais baixo de cada dia, medido no fim de cada hora.</p>
         <p>Das 424 estações movimentadas, 125 (29%) ficam 5 ou mais bicicletas abaixo do estoque da manhã num dia médio. Dessas, 108 têm saldo diário entre −2 e +2: um relatório de saldo diário as marcaria como equilibradas.</p>
+        <div class="grafico mapa-queda">
+          <div class="area-mapa" id="mapa-estacoes"></div>
+          <ul class="numeros-mapa">
+            <li><b>108</b><span><i class="chave amsterdam"></i>caem 5 ou mais bicicletas, e o saldo do dia não mostra</span></li>
+            <li><b>17</b><span><i class="chave campinas"></i>caem 5 ou mais, e o saldo do dia mostra</span></li>
+            <li><b>299</b><span><i class="chave outras"></i>caem menos de 5</span></li>
+          </ul>
+        </div>
+        <p class="legenda">Cada ponto é uma estação movimentada. Três delas, em Evanston, ficam ao norte do recorte; nenhuma cai 5 ou mais.</p>
         <div class="grafico">
           <div class="area-grafico" id="queda-grafico"></div>
           <div class="legenda-grafico"><span><i class="chave campinas"></i>Ponto mais baixo do dia</span><span><i class="chave global"></i>Saldo no fim do dia</span></div>

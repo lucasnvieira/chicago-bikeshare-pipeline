@@ -30,13 +30,20 @@ SWING = "round(avg_daily_swing, 1)"
 
 
 def site_data(con: duckdb.DuckDBPyConnection) -> dict:
-    """Aggregates for the three charts and the capacity table of the report."""
+    """Aggregates for the station map, the three charts and the capacity table of the report."""
     rows = lambda sql, params=None: con.execute(sql, params or []).fetchall()  # noqa: E731
     pendulum = rows(
         """SELECT h.flow_hour, round(sum(h.avg_arrivals), 1), round(sum(h.avg_departures), 1), round(sum(h.avg_net_flow), 1)
         FROM gold.hourly_profile AS h JOIN gold.rebalancing_priority AS r USING (station_id)
         WHERE NOT h.is_weekend AND r.station_name IN (SELECT unnest(?)) GROUP BY 1 ORDER BY 1""",
         [LOOP_STATIONS],
+    )
+    # hidden: falls 5+ bikes during the day, but the end-of-day net looks balanced; visible: the net shows it too.
+    stations = rows(
+        f"""SELECT station_name, round(lat, 5), round(lng, 5), round(avg_daily_net, 2), round(avg_lowest_running_net, 2),
+                  CASE WHEN avg_lowest_running_net > -5 THEN 'other'
+                       WHEN abs(avg_daily_net) < 2 THEN 'hidden' ELSE 'visible' END
+        FROM gold.rebalancing_priority WHERE avg_daily_departures >= {BUSY_DEPARTURES} ORDER BY station_id"""
     )
     dip = rows(
         f"""SELECT station_name, round(avg_daily_net, 2), round(avg_lowest_running_net, 2), capacity FROM gold.rebalancing_priority
@@ -53,6 +60,7 @@ def site_data(con: duckdb.DuckDBPyConnection) -> dict:
     )
     return {
         "pendulum": [{"hour": h, "arrivals": a, "departures": d, "net": n} for h, a, d, n in pendulum],
+        "stations": [{"station": s, "lat": a, "lng": o, "net": n, "low": l, "group": g} for s, a, o, n, l, g in stations],
         "dip": [{"station": s, "net": n, "low": l, "capacity": c} for s, n, l, c in dip],
         "capacity": [{"station": s, "capacity": c, "swing": w, "share": p} for s, c, w, p in capacity],
         "monthly": [{"month": m, "member": int(a or 0), "casual": int(b or 0)} for m, a, b in monthly],

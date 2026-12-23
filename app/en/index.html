@@ -107,6 +107,15 @@
         <h2>The end-of-day balance is misleading</h2>
         <p>The simplest way to measure imbalance is to compare arrivals and departures over the day. But a station can lose 14 bikes by the afternoon and get almost all of them back at night, and someone who arrived in the middle of the day may have found it empty. So I added up the flow hour by hour and kept the lowest point of each day, measured at the end of each hour.</p>
         <p>Of the 424 busy stations, 125 (29%) fall 5 or more bikes below their morning stock on an average day. Of these, 108 have a daily net between −2 and +2: a daily balance report would call them balanced.</p>
+        <div class="grafico mapa-queda">
+          <div class="area-mapa" id="mapa-estacoes"></div>
+          <ul class="numeros-mapa">
+            <li><b>108</b><span><i class="chave amsterdam"></i>fall 5 or more bikes, and the daily net does not show it</span></li>
+            <li><b>17</b><span><i class="chave campinas"></i>fall 5 or more, and the daily net shows it</span></li>
+            <li><b>299</b><span><i class="chave outras"></i>fall by fewer than 5</span></li>
+          </ul>
+        </div>
+        <p class="legenda">Each dot is a busy station. Three of them, in Evanston, lie north of the frame; none falls 5 or more.</p>
         <div class="grafico">
           <div class="area-grafico" id="queda-grafico"></div>
           <div class="legenda-grafico"><span><i class="chave campinas"></i>Lowest point of the day</span><span><i class="chave global"></i>End-of-day net</span></div>
