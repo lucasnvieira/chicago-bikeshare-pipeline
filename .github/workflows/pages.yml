@@ -17,17 +17,31 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# Two jobs, because in a single one the deploy sometimes looked for the artifact before GitHub had listed it,
+# and running that job again uploaded a second copy, which is refused. Apart, only the deploy is repeated.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app
-      - id: deployment
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.again.outputs.page_url || steps.first.outputs.page_url }}
+    steps:
+      - id: first
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # GitHub Pages fails now and then with "try again later": wait and try once more before giving up.
+      - if: steps.first.outcome == 'failure'
+        run: sleep 30
+      - id: again
+        if: steps.first.outcome == 'failure'
         uses: actions/deploy-pages@v4
